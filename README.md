@@ -6,7 +6,7 @@ Three music learning games for elementary students, set among the dunes, rockets
 | --- | --- | --- |
 | **Countdown Rhythms** | How long notes and rests last, then tapping patterns in time | Long and short, Eighths and rests, Full countdown |
 | **Radar Notes** | Naming notes on the staff | Middle C to G, Treble staff, Bass staff |
-| **Classical Time Capsule** | The Classical period, Haydn, Mozart, Beethoven, Saint-Georges and Martines | Meet the composers, The Classical period, Listen and discover |
+| **Classical Time Capsule** | Famous works by Haydn, Mozart and Beethoven, and the music of the Classical period | Composers and works, The Classical period, Listen and discover |
 
 Each mission scores up to 1,000 points. A student's total adds up their best score on all nine missions, so replaying can only help.
 
@@ -43,6 +43,15 @@ node server.js --set-password CLASSCODE "new password"
 - PINs and passwords are stored hashed, and five wrong tries lock an account for a minute.
 - On a school network the server uses plain HTTP. If you put it on the internet, put it behind HTTPS and check your school's student privacy rules first.
 - Scores are worked out in the student's browser, so treat them as practice results, not a secure test.
+
+## The music
+
+`public/games/works.js` holds the openings of eight works as MIDI notes, played by the browser. All of the music is in the public domain. The notes were read from scores released under CC0:
+
+- [Mutopia Project](https://www.mutopiaproject.org): A Little Night Music, Turkish March, Queen of the Night, Symphony No. 5, For Elise
+- [OpenScore String Quartets](https://github.com/OpenScore/StringQuartets): Haydn's Emperor Quartet
+
+The Surprise Symphony and Ode to Joy are melody only and were entered by hand.
 
 ## Code
 

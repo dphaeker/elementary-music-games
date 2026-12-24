@@ -69,7 +69,7 @@ function welcome(tab = 'join') {
     h('div', { class: 'row spread' }, h('button', { class: 'link', onclick: () => welcome(teacher ? 'join' : 'teacher') }, teacher ? 'I am a student' : 'I am a teacher'),
       !teacher && h('button', { class: 'link', onclick: () => { me = { role: 'guest', name: 'Guest', avatar: 'star', best: {}, total: 0 }; home(); } }, 'Play without an account'),
       teacher && Store.mode === 'device' && h('button', { class: 'link', onclick: sampleClass }, 'See a sample class')));
-  show(h('div', { class: 'welcome' }, h('div', {}, h('h1', {}, 'White Sands Music Range'), h('p', { class: 'lead' }, 'Launch your music skills. Tap rhythms, name notes and meet the great Classical composers.'),
+  show(h('div', { class: 'welcome' }, h('div', {}, h('h1', {}, 'White Sands Music Range'), h('p', { class: 'lead' }, 'Launch your music skills. Tap rhythms, name notes and hear the great Classical composers.'),
     Store.mode === 'device' && h('p', { class: 'fine' }, 'Scores in this copy stay on this device. To collect scores from a whole class, a teacher runs the classroom server.')), panel));
 }
 
@@ -79,7 +79,7 @@ async function sampleClass() {
     await Store.call('createClass', { className: 'Sample Class', teacherName: 'Sample Teacher', password: 'sample-class' });
     const { code } = await Store.call('me');
     const skill = { Ana: .95, Ben: .55, Cruz: .82, Dee: .7, Eli: .45, Fern: .88, Gus: .75, Hana: .9 };
-    const keys = { rhythm: ['quarter', 'half', 'eighth', 'quarter-rest'], notes: ['treble-C4', 'treble-E4', 'treble-G4', 'treble-D4'], composers: ['mozart', 'haydn', 'beethoven', 'bologne'] };
+    const keys = { rhythm: ['quarter', 'half', 'eighth', 'quarter-rest'], notes: ['treble-C4', 'treble-E4', 'treble-G4', 'treble-D4'], composers: ['mozart', 'haydn', 'beethoven', 'instruments'] };
     let i = 0;
     for (const [name, level] of Object.entries(skill)) {
       await Store.call('joinClass', { code, name, pin: '1234', avatar: Object.keys(AVATAR_ART)[i++ % 8] });

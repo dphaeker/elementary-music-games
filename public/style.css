@@ -133,6 +133,20 @@ td .row{flex-wrap:nowrap;gap:8px}
 .bars i.low u{background:var(--red)}
 .detail{align-items:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:16px}
 
+/* music player */
+.player{display:grid;gap:10px;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:14px;position:sticky;top:8px;z-index:1}
+.player .now{font:400 26px/1 "Bowlby One",Impact,sans-serif;color:var(--red);min-width:1.8em;text-align:right}
+.player .head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center}
+.roll{background:#f4f5fc;border-radius:6px}
+.roll svg{display:block;width:100%;height:auto;min-height:80px}
+.parts{display:flex;flex-wrap:wrap;gap:4px 16px}
+.parts:empty{display:none}
+.parts i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.tight{gap:6px}
+.works{display:flex;flex-wrap:wrap;gap:8px}
+.works button{font-size:15px;min-height:44px;padding:8px 12px;border-width:2px}
+.people{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px}
+
 @media(max-width:860px){.welcome,.lower,.top,.detail{grid-template-columns:minmax(0,1fr)}.missions{grid-template-columns:minmax(0,1fr)}.mission .pic{height:120px}}
 @media(max-width:700px){.report thead{display:none}.report tr{display:grid;grid-template-columns:1fr 1fr;padding:10px 0;border-bottom:2px solid var(--line)}.report td{border:0;padding:4px}.report td:first-child{grid-column:1/-1}.report td[data-l]::before{content:attr(data-l) ": ";font-size:14px;color:var(--soft)}}
 @media(max-width:520px){.result{grid-template-columns:minmax(0,1fr)}.flight{max-width:150px;margin:auto}.choices button{font-size:16px;padding:8px}.letters{grid-template-columns:repeat(4,minmax(0,1fr))}}

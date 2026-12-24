@@ -19,6 +19,8 @@ const Teacher = (() => {
 
   async function open() {
     const report = await Store.call('classReport');
+    // Skip skills from questions that are no longer in the games.
+    for (const s of report.students) s.skills = Object.fromEntries(Object.entries(s.skills).filter(([k]) => skillName(k) !== k));
     const run = work => async () => { try { await work(); await open(); } catch (e) { say(e.message); } };
     const toggle = (label, key) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: report[key], onchange: run(() => Store.call('updateClass', { [key]: !report[key] })) }), label);
     const embedded = self !== top; // downloads are blocked inside an embedded preview
