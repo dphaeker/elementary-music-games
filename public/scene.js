@@ -1,0 +1,56 @@
+// The White Sands backdrop: gypsum dunes, the San Andres Mountains and a launch pad.
+// The wind ripples on the front dune are a five-line music staff.
+const ROCKET = '<path d="M0-150c22 34 27 62 27 96V60h-54V-54c0-34 5-62 27-96z" fill="#ffc929"/><path d="M0-150c22 34 27 62 27 96V60H4z" fill="#e5a800"/><path d="M-27-40H0V10h-27zM0 10h27v50H0z" fill="#14264a"/><path d="M0-150c10 15 16 29 20 43h-40c4-14 10-28 20-43z" fill="#d5331f"/><path d="M-27 18l-24 50h24zM27 18l24 50H27z" fill="#d5331f"/>';
+const FLAME = '<path d="M-20 62h40L0 170z" fill="#ff8a1f"/><path d="M-10 62h20L0 120z" fill="#fff3b0"/>';
+
+function drawScene() {
+  // y of the front dune's crest line at x, so ripples and notes follow the sand
+  const crest = x => 770 + 34 * Math.sin(x / 210 + 0.6) - x * 0.012;
+  const ripple = i => {
+    let d = '';
+    for (let x = -20; x <= 1620; x += 40) d += `${d ? 'L' : 'M'}${x} ${(crest(x) + 28 + i * 15).toFixed(1)}`;
+    return `<path d="${d}" fill="none" stroke="#a9b1d6" stroke-width="2.500"/>`;
+  };
+  let front = `M-20 ${crest(-20)}`;
+  for (let x = 0; x <= 1620; x += 30) front += `L${x} ${crest(x).toFixed(1)}`;
+  const note = (x, line) => {
+    const y = crest(x) + 28 + line * 15;
+    return `<ellipse cx="${x}" cy="${y}" rx="11" ry="8" transform="rotate(-20 ${x} ${y})"/><path d="M${x + 9} ${y - 3}v-46" stroke="#5b6799" stroke-width="3.500"/>`;
+  };
+  const yucca = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0V-92" stroke="#7f7747" stroke-width="4"/><path d="M0 4L-46-22-14-14-36-52-8-20-6-62 4-20 34-54 14-14 46-24z" fill="#2f7a4d"/><path d="M0 4l4-24 30-34-20 40 32-10z" fill="#1f5c3a"/><g fill="#fffdf7"><circle cy="-104" r="8"/><circle cx="-8" cy="-93" r="8"/><circle cx="8" cy="-93" r="8"/><circle cx="-7" cy="-80" r="7"/><circle cx="7" cy="-80" r="7"/></g></g>`;
+  $('#scene').innerHTML = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#125a9c"/><stop offset=".55" stop-color="#3f9bd0"/><stop offset=".8" stop-color="#bfe6ec"/></linearGradient>
+  <linearGradient id="sandlight" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dfe3f5"/></linearGradient></defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="1330" cy="130" r="58" fill="#fff3b0"/>
+  <g fill="#fff" opacity=".85"><path transform="translate(0 175)" d="M150 210c10-34 60-40 78-12 24-20 66-6 66 20 26 0 34 26 14 32H140c-24-6-16-38 10-40z"/><path d="M1000 96c8-22 40-26 52-8 18-12 44-2 44 14 18 0 22 18 8 22H990c-16-4-10-26 10-28z"/></g>
+  <path d="M0 610l90-52 60 22 110-92 70 48 84-70 96 78 70-34 120 72 130-62 90 46 110-88 76 56 98-84 90 76 70-30 96 66 90-52 150 80v180H0z" fill="#8f9fd0"/>
+  <path d="M0 640l130-44 110 34 150-66 120 60 170-36 140 44 170-58 160 56 140-40 130 40 180-46v120H0z" fill="#6c78b4"/>
+  <path d="M260 488l70 48-30 60-50-30zM414 466l96 78-60 40zM1106 454l76 56-50 60zM1280 426l90 76-70 50z" fill="#7484bf"/>
+  <path d="M0 690c200-50 340-46 520-8s330 30 520-12 380-34 560 10v220H0z" fill="#eef0fb"/>
+  <path d="M520 682c180 38 330 30 520-12-110 60-260 90-420 70-60-8-90-30-100-58z" fill="#c9cfec"/>
+  <g transform="translate(250 700)"><path d="M-30 0l18-70h24L30 0z" fill="#46557a"/><g id="dish"><path d="M-70-150C-60-84-14-54 56-66z" fill="#fffdf7"/><path d="M-70-150C-42-92 0-70 56-66l-30-10z" fill="#c9cfec"/><path d="M-12-98l34-50" stroke="#14264a" stroke-width="5"/><circle cx="24" cy="-151" r="8" fill="#d5331f"/></g></g>
+  <g transform="translate(690 700)"><path d="M-150 30h380l-24-22h-330z" fill="#9aa4cf"/>
+    <g stroke="#d5331f" stroke-width="7" fill="none"><path d="M78 10V-270M128 10V-270M78-270h50M78 10l50-56-50-56 50-56-50-56 50-36M78-200H38M78-90H40"/></g>
+    <g id="rocket"><g transform="translate(0 -52)"><g id="flame">${FLAME}</g>${ROCKET}</g></g></g>
+  <g transform="translate(1190 706)"><path d="M0 0v-52l34-22h120l30 22V0z" fill="#e2d9c3"/><path d="M154-74l30 22V0h-30z" fill="#b8ad92"/><path d="M22-42h110v12H22z" fill="#14264a"/></g>
+  <path d="M900 730c200-64 420-60 720-12v190H860z" fill="url(#sandlight)"/>
+  ${yucca(80, 790, 1)}${yucca(1500, 748, 1.1)}${yucca(1080, 750, .6)}
+  <path d="${front}V920H-20z" fill="url(#sandlight)"/>
+  ${[0, 1, 2, 3, 4].map(ripple).join('')}
+  <g fill="#5b6799">${[[190, 3], [330, 2], [470, 2.5], [600, 1], [890, 3], [1030, 2], [1160, 3.5], [1330, 1.5]].map(([x, l]) => note(x, l)).join('')}</g>
+  <g transform="translate(1290 800)"><path d="M-84 0v70M84 0v70" stroke="#6e5638" stroke-width="10"/><rect x="-125" y="-52" width="250" height="78" rx="6" fill="#14264a"/><rect x="-118" y="-45" width="236" height="64" rx="3" fill="none" stroke="#fffdf7" stroke-width="2"/><text text-anchor="middle" fill="#fffdf7" font-family="Bowlby One,Impact,sans-serif" font-size="23"><tspan x="0" y="-15">White Sands</tspan><tspan x="0" y="10" font-size="17">Missile Range</tspan></text></g>
+  </svg>`;
+}
+function launchRocket() {
+  const rocket = $('#rocket');
+  rocket.classList.remove('launch');
+  rocket.getBoundingClientRect(); // restart the animation
+  rocket.classList.add('launch');
+}
+const resetRocket = () => $('#rocket').classList.remove('launch');
+
+const LEVEL_ART = {
+  rhythm: svg(360, 150, `<rect width="360" height="150" fill="#ffc929"/><path d="M0 112q90-26 180 0t180 0v38H0z" fill="#fffdf7"/><g fill="#14264a"><ellipse cx="70" cy="92" rx="17" ry="12" transform="rotate(-20 70 92)"/><path d="M82 28h5v62h-5z"/><ellipse cx="160" cy="92" rx="17" ry="12" transform="rotate(-20 160 92)"/><ellipse cx="230" cy="92" rx="17" ry="12" transform="rotate(-20 230 92)"/><path d="M172 28h5v62h-5zM242 28h5v62h-5zM172 28h75v13h-75z"/></g><g transform="translate(310 88) scale(.36)">${ROCKET}</g>`),
+  notes: svg(360, 150, `<rect width="360" height="150" fill="#1d74b8"/><g fill="none" stroke="#a8dced" stroke-width="2.500"><circle cx="180" cy="150" r="50"/><circle cx="180" cy="150" r="90"/><circle cx="180" cy="150" r="130"/><circle cx="180" cy="150" r="170"/></g><path d="M180 150L300 20l30 44z" fill="#a8dced" opacity=".6"/><g fill="#fffdf7"><ellipse cx="110" cy="92" rx="17" ry="12" transform="rotate(-20 110 92)"/><path d="M122 28h5v62h-5z"/><ellipse cx="262" cy="72" rx="17" ry="12" transform="rotate(-20 262 72)"/><path d="M274 8h5v62h-5z"/></g>`),
+};

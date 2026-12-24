@@ -1,0 +1,12 @@
+{
+  "name": "elementary-music-games",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Music learning games for elementary students, set at White Sands",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "build": "node tools/build-single-file.js"
+  }
+}
