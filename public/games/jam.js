@@ -1,26 +1,27 @@
-// Chord Jam: the song plays, and the student is the band. Play the 1 chord or the 5 chord in time with the music.
+// Chord Jam: the song plays, and the student is the band. Play its chords in time with the music. Songs use two to five of the 1, 2, 4, 5 and 6 chords.
 const JamGame = (() => {
-  const LEVELS = JAM_SONGS.map(s => ({ title: s.title })); // levels 1 to 3 are grade 3, then the level is the grade
-  // How many chords show a "?" in the first and second half of the song. Those are chosen by ear.
-  const HIDDEN = [[0, 0], [0, 0.35], [0, 0.5], [0, 0.5], [0, 0.75], [0.25, 0.75], [0.25, 1], [0.5, 1]];
+  const chordsOf = song => [...new Set(song.chords.join(' ').split(' '))].sort();
+  const LEVELS = JAM_SONGS.map(s => ({ title: `${s.title} (${chordsOf(s).join('\u00a0')})`, grade: s.grade }));
   const PERFECT = 0.12, CLOSE = 0.25; // seconds either side of the beat
-  const COLOR = { 1: '#1d74b8', 5: '#d5331f' }, INK = '#14264a', SUN = '#ffc929', SAND = '#fffdf7';
-  const SCALE = [0, 2, 4, 5, 7, 9, 11], TONES = { 1: [0, 4, 7], 5: [7, 11, 14] };
+  const COLOR = { 1: '#1d74b8', 2: '#23714a', 4: '#7a3fa8', 5: '#d5331f', 6: '#a85200' }, TINT = { 1: '#d3e6f4', 2: '#d5ecdf', 4: '#e8daf3', 5: '#f8d9d3', 6: '#f8e2c8' }, INK = '#14264a', SUN = '#ffc929', SAND = '#fffdf7';
+  const SCALE = [0, 2, 4, 5, 7, 9, 11], TONES = { 1: [0, 4, 7], 2: [2, 5, 9], 4: [5, 9, 12], 5: [7, 11, 14], 6: [9, 12, 16] };
+  const NAMES = { C: { 1: 'C', 2: 'Dm', 4: 'F', 5: 'G', 6: 'Am' }, F: { 1: 'F', 2: 'Gm', 4: 'B♭', 5: 'C', 6: 'Dm' }, G: { 1: 'G', 2: 'Am', 4: 'C', 5: 'D', 6: 'Em' } };
+  const ABOUT = { 1: 'The home chord. It sounds settled, like the end of a song.', 2: 'A minor chord that likes to lead to 5.', 4: 'A bright step away from home. It can go to 5 or back to 1.', 5: 'The away chord. It wants to go back to 1.', 6: 'A minor chord that shares two notes with 1. It sounds more thoughtful.' };
   let slow = false;
 
   const number = text => { const [a, b = 1] = text.split('/'); return a / b; };
   const parse = text => text.trim().split(/\s+/).filter(t => t !== '|').map(t => {
-    const [, step, low, beats, word] = /^(\d)(,?):([\d./]+):(.+)$/.exec(t);
-    return { half: SCALE[step - 1] - (low ? 12 : 0), beats: number(beats), word };
+    const [, step, low, beats, word] = /^(\db?)(,?):([\d./]+):(.+)$/.exec(t);
+    return { half: step === '0' ? null : SCALE[step[0] - 1] - (step[1] ? 1 : 0) - (low ? 12 : 0), beats: number(beats), word };
   });
   // Everything that happens in a song, in beats from the first downbeat.
   function chart(level, random = Math.random) {
-    const song = JAM_SONGS[level - 1], size = song.chords.length * song.beats, total = size * song.passes, notes = [], slots = [];
+    const song = JAM_SONGS[level - 1], used = chordsOf(song), size = song.chords.length * song.beats, total = size * song.passes, notes = [], slots = [];
     const pickup = song.pickup ? parse(song.pickup) : [], early = pickup.reduce((n, p) => n + p.beats, 0);
     for (let pass = 0; pass < song.passes; pass++) {
       let at = pass * size - early;
       for (const n of pickup) { notes.push({ ...n, at }); at += n.beats; }
-      for (const n of parse(song.tune)) { notes.push({ ...n, at }); at += n.beats; }
+      for (const n of parse(song.tune)) { if (n.half !== null) notes.push({ ...n, at }); at += n.beats; }
       song.chords.forEach((entry, m) => {
         const parts = entry.split(' ');
         for (const b of song.strum) slots.push({ at: (pass * song.chords.length + m) * song.beats + b, chord: parts[Math.floor(b * parts.length / song.beats)] });
@@ -31,9 +32,12 @@ const JamGame = (() => {
     for (const s of slots) { const id = `${Math.floor(s.at / song.beats)}-${s.chord}`; if (groups.at(-1)?.id !== id) groups.push({ id, list: [] }); groups.at(-1).list.push(s); }
     for (const half of [0, 1]) {
       const mine = groups.filter((_, i) => Math.floor(i * 2 / groups.length) === half), order = mine.map(g => [random(), g]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
-      order.slice(0, Math.round(mine.length * HIDDEN[level - 1][half])).forEach(g => g.list.forEach(s => { s.hidden = true; }));
+      order.slice(0, Math.round(mine.length * song.hide[half])).forEach(g => {
+        const others = used.filter(c => c !== g.list[0].chord), decoy = others[Math.floor(random() * others.length)];
+        g.list.forEach(s => { s.hidden = [s.chord, decoy]; }); // the "?" shows in two lanes, and one of them is right
+      });
     }
-    return { song, notes, slots, total };
+    return { song, used, notes, slots, total };
   }
   // Presses count for the nearest chord that has not been played. Returns its place, or -1 for a press between chords.
   function nearest(slots, t, beat) {
@@ -43,32 +47,33 @@ const JamGame = (() => {
     return found;
   }
   const grade = (slot, chord, t, beat) => chord !== slot.chord ? 0 : Math.abs(t - slot.at * beat) <= PERFECT ? 1 : 0.8;
-  // The 1 chord comes up more often, so each chord is worth half of the score.
+  // The 1 chord comes up most often, so it is worth half of the score and the other chords share the rest.
   function score(slots) {
-    return ['1', '5'].reduce((sum, c) => { const mine = slots.filter(s => s.chord === c); return sum + mine.reduce((n, s) => n + (s.points || 0), 0) / mine.length / 2; }, 0);
+    return [slots.filter(s => s.chord === '1'), slots.filter(s => s.chord !== '1')].reduce((sum, mine) => sum + mine.reduce((n, s) => n + (s.points || 0), 0) / mine.length / 2, 0);
   }
 
-  const chordName = (song, c) => c === '1' ? song.home : song.five;
+  const chordName = (song, c) => NAMES[song.home][c];
+  const list = items => items.length < 3 ? items.join(' or ') : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`;
   function playChord(song, c, delay = 0, length = 1.1) {
     const root = song.key - 12;
     [TONES[c][0] - 12, ...TONES[c]].forEach((n, i) => Sound.phrase([[root + n, delay - 0.08 + i * 0.012, length, i ? 0.13 : 0.24]]));
   }
 
   function brief(level) {
-    const song = JAM_SONGS[level - 1], hides = HIDDEN[level - 1][1] > 0, hear = c => h('button', { onclick: () => { Sound.start(); Sound.stop(); playChord(song, c, 0.08, 1.8); } }, 'Hear it');
-    return h('div', { class: 'stack' }, h('p', {}, 'The band plays the tune, and you play the chords. This whole song needs only two of them.'),
-      h('div', { class: 'cards' }, [['1', 'The home chord. It sounds settled, like the end of a song.'], ['5', 'The away chord. It wants to go back to 1.']].map(([c, text]) => h('div', { class: 'figure stack tight' }, h('h3', { style: `color:${COLOR[c]}` }, `${c} chord: ${chordName(song, c)}`), h('p', {}, text), h('div', {}, hear(c))))),
+    const song = JAM_SONGS[level - 1], used = chordsOf(song), hides = song.hide[1] > 0, hear = c => h('button', { onclick: () => { Sound.start(); Sound.stop(); playChord(song, c, 0.08, 1.8); } }, 'Hear it');
+    return h('div', { class: 'stack' }, h('p', {}, 'The band plays the tune, and you play the chords. This whole song needs only ' + ['two', 'three', 'four', 'five'][used.length - 2] + ' of them.'),
+      h('div', { class: 'cards' }, used.map(c => [c, ABOUT[c]]).map(([c, text]) => h('div', { class: 'figure stack tight' }, h('h3', { style: `color:${COLOR[c]}` }, `${c} chord: ${chordName(song, c)}`), h('p', {}, text), h('div', {}, hear(c))))),
       h('ol', { class: 'steps' },
         h('li', {}, h('b', {}, 'Listen to the count'), h('span', {}, `${song.beats === 2 ? 4 : song.beats} clicks set the beat. Then the song begins.`)),
-        h('li', {}, h('b', {}, 'Play in time'), h('span', {}, 'Press 1 or 5 on the keyboard, or tap the pad, when a chord reaches the yellow line.')),
-        h('li', {}, h('b', {}, hides ? 'Use your ears on a "?"' : 'Follow the colors'), h('span', {}, hides ? 'Some chords are hidden. Play 1 if the tune sounds at home and 5 if it sounds away. If it clashes, switch next time.' : 'Blue on the left is 1. Red on the right is 5.'))),
-      h('p', {}, 'You can hear the song and practice first. Then play it for points. The two chords are each worth half of the score.'));
+        h('li', {}, h('b', {}, 'Play in time'), h('span', {}, `Press ${list(used)} on the keyboard, or tap the pad, when a chord reaches the yellow line.`)),
+        h('li', {}, h('b', {}, hides ? 'Use your ears on a "?"' : 'Follow the colors'), h('span', {}, hides ? 'A "?" shows in two lanes, and one of them is right. Pick the chord that fits the tune. If it clashes, switch next time.' : 'Each chord has its own lane, number and color.'))),
+      h('p', {}, 'You can hear the song and practice first. Then play it for points. The 1 chord is worth half of the score, and '+ (used.length > 2 ? 'the other chords share' : 'the 5 chord is worth') + ' the other half.'));
   }
 
   function start(level, { stage, progress, finish, onLeave }) {
-    const song = JAM_SONGS[level - 1], clicks = song.beats === 2 ? 4 : song.beats, canvas = h('canvas', { class: 'range jam', role: 'img', 'aria-label': 'A road of chords coming toward you' }), g = canvas.getContext('2d');
+    const song = JAM_SONGS[level - 1], used = chordsOf(song), lanes = used.length, clicks = song.beats === 2 ? 4 : song.beats, canvas = h('canvas', { class: 'range jam', role: 'img', 'aria-label': 'A road of chords coming toward you' }), g = canvas.getContext('2d');
     const words = h('p', { class: 'words', 'aria-hidden': 'true' }), verdict = h('p', { class: 'verdict', role: 'status' }, 'Try the pads. Then hear the song, practice, or play it for points.');
-    const pads = Object.fromEntries(['1', '5'].map(c => [c, h('button', { class: 'chordpad', style: `background:${COLOR[c]}`, 'aria-label': `${c} chord, ${chordName(song, c)}` }, h('b', {}, c), h('span', {}, `${chordName(song, c)} chord`))]));
+    const pads = Object.fromEntries(used.map(c => [c, h('button', { class: 'chordpad', style: `background:${COLOR[c]}`, 'aria-label': `${c} chord, ${chordName(song, c)}` }, h('b', {}, c), h('span', {}, chordName(song, c) + (lanes < 4 ? ' chord' : '')))]));
     const rocket = new Image();
     rocket.src = `data:image/svg+xml,${encodeURIComponent(svg(110, 300, `<g transform="translate(55 155)">${FLAME}${ROCKET}</g>`).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="110" height="300" '))}`;
     let run = null, frame = 0, W = 0, H = 0, flash = {}, line = -1;
@@ -77,7 +82,7 @@ const JamGame = (() => {
     const speed = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Speed' }, [['Slower', true], ['Full speed', false]].map(([text, value]) => h('button', { 'aria-pressed': String(slow === value), onclick: e => { slow = value; [...speed.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, text)));
     const controls = h('div', { class: 'row' }, button('Hear the song', 'hear'), button('Practice', 'practice'), button('Play for points', 'play', true), speed);
     const stopper = h('button', { onclick: () => { halt(); idle('Stopped. Start again when you are ready.'); } }, 'Stop the song'), bar = h('div', { class: 'row' }, controls);
-    stage.replaceChildren(h('h2', {}, song.title), words, canvas, h('div', { class: 'chordpads' }, pads[1], pads[5]), verdict, bar);
+    stage.replaceChildren(h('h2', {}, song.title), words, canvas, h('div', { class: 'chordpads', style: `grid-template-columns:repeat(${lanes},minmax(0,1fr))` }, used.map(c => pads[c])), verdict, bar);
 
     function halt() { cancelAnimationFrame(frame); Sound.stop(); run = null; }
     function idle(text) { verdict.textContent = text; bar.replaceChildren(controls); words.replaceChildren(); line = -1; progress(0); draw(); }
@@ -115,11 +120,14 @@ const JamGame = (() => {
       if (mode === 'hear') return idle('Now you be the band. Try it in practice or play it for points.');
       if (mode === 'practice') return idle(`You played ${right} of ${slots.length} chords. ${points >= 0.8 ? 'You are ready to play for points!' : 'Practice again, or try it slower.'}`);
       const skills = {}, add = (key, list) => { if (list.length) skills[key] = [list.filter(s => s.points).length, list.length]; };
-      add('jam-1', slots.filter(s => s.chord === '1' && !s.hidden)); add('jam-5', slots.filter(s => s.chord === '5' && !s.hidden)); add('jam-ear', slots.filter(s => s.hidden));
+      for (const c of used) add(`jam-${c}`, slots.filter(s => s.chord === c && !s.hidden)); add('jam-ear', slots.filter(s => s.hidden));
       finish({ earned: Math.round(points * 1000) / 10, possible: 100, skills });
     }
     function showWords(b) {
-      const lead = song.swing ? 0.7 : 1.01, long = song.line * song.beats, of = n => Math.floor((n.at + (song.pickup ? lead : 0)) / long), now = Math.max(0, Math.min(of(run.notes.at(-1)), Math.floor((b + 1) / long)));
+      // The words show one line at a time. Notes just before a line (lead) belong to it.
+      const lead = (song.lead ?? (song.pickup ? -run.notes[0].at : 0)) + 0.01, size = song.chords.length * song.beats, lines = Math.floor(song.chords.length / song.line);
+      const at = b => { const pass = Math.floor(b / size); return pass * lines + Math.min(lines - 1, Math.floor((b - pass * size) / song.line / song.beats)); };
+      const of = n => at(n.at + lead), now = Math.max(0, Math.min(of(run.notes.at(-1)), at(b + Math.max(lead, 1))));
       if (now !== line) { line = now; words.replaceChildren(...run.notes.filter(n => of(n) === now).map(n => { n.el = h('span', {}, n.word.replace(/-$/, '') + (n.word.endsWith('-') ? '' : ' ')); return n.el; })); }
       for (const n of run.notes) if (n.el) n.el.classList.toggle('now', b >= n.at && b < n.at + n.beats);
     }
@@ -155,33 +163,38 @@ const JamGame = (() => {
       const got = run && run.mode !== 'hear' ? score(run.slots) : 0, tall = H * 0.42;
       if (rocket.complete && rocket.naturalWidth) g.drawImage(rocket, W * 0.9 - tall * 0.18, H * 0.5 - got * H * 0.42, tall * 0.367, tall);
       const quad = (l1, l2, s1, s2, color) => { g.fillStyle = color; g.beginPath(); g.moveTo(xAt(l1, s1), yAt(s1)); g.lineTo(xAt(l2, s1), yAt(s1)); g.lineTo(xAt(l2, s2), yAt(s2)); g.lineTo(xAt(l1, s2), yAt(s2)); g.closePath(); g.fill(); };
-      quad(-1, 0, -0.16, 40, '#d3e6f4'); quad(0, 1, -0.16, 40, '#f8d9d3');
-      g.strokeStyle = INK; g.lineWidth = 2; for (const lane of [-1, 0, 1]) { g.beginPath(); g.moveTo(xAt(lane, -0.16), yAt(-0.16)); g.lineTo(xAt(lane, 40), yAt(40)); g.stroke(); }
+      const edge = i => i * 2 / lanes - 1, middle = c => (edge(used.indexOf(c)) + edge(used.indexOf(c) + 1)) / 2;
+      used.forEach((c, i) => quad(edge(i), edge(i + 1), -0.16, 40, TINT[c]));
+      g.strokeStyle = INK; g.lineWidth = 2; for (let i = 0; i <= lanes; i++) { const lane = edge(i); g.beginPath(); g.moveTo(xAt(lane, -0.16), yAt(-0.16)); g.lineTo(xAt(lane, 40), yAt(40)); g.stroke(); }
       const beat = run?.beat || 0.6;
       if (b !== null) for (let k = Math.max(0, Math.floor(b)); k <= Math.min(run.total, b + 9); k++) { const s = (k - b) * beat; g.strokeStyle = '#8a94b8'; g.lineWidth = k % song.beats ? 1 : 3; g.beginPath(); g.moveTo(xAt(-1, s), yAt(s)); g.lineTo(xAt(1, s), yAt(s)); g.stroke(); }
       const now = performance.now();
-      ['1', '5'].forEach((c, i) => { // the yellow line, one half for each chord
+      used.forEach((c, i) => { // the yellow line, one part for each chord
         const lit = now - (flash[c] || -999) < 140;
-        g.fillStyle = lit ? COLOR[c] : SUN; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.rect(W / 2 + (i - 1) * wide, near - H * 0.035, wide, H * 0.07); g.fill(); g.stroke();
+        g.fillStyle = lit ? COLOR[c] : SUN; g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.rect(W / 2 + edge(i) * wide, near - H * 0.035, 2 * wide / lanes, H * 0.07); g.fill(); g.stroke();
       });
       const label = (text, x, y, size, color) => { g.fillStyle = color; g.font = `${size}px "Bowlby One",Impact,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y); };
-      if (b === null) { label('1', W / 2 - wide / 2, near, H * 0.055, INK); label('5', W / 2 + wide / 2, near, H * 0.055, INK); return; }
+      if (b === null) { used.forEach(c => label(c, W / 2 + middle(c) * wide, near, H * 0.055, INK)); return; }
       for (const s of [...run.slots].reverse()) {
         const ahead = (s.at - b) * beat, since = s.hit ? (now - s.hit) / 1000 : 0;
         if (ahead > 5.5 || ahead < -0.6 || since > 0.4) continue;
-        const secret = s.hidden && s.points === undefined, k = depth(ahead), y = s.hit ? near - since * H * 0.35 : yAt(ahead), x = secret ? W / 2 : xAt(s.chord === '1' ? -0.5 : 0.5, s.hit ? 0 : ahead), w = wide * (s.hit ? 1 : k) * (secret ? 1.7 : 0.82), tallness = H * 0.115 * (s.hit ? 1 : k);
+        const secret = s.hidden && s.points === undefined, k = depth(ahead), y = s.hit ? near - since * H * 0.35 : yAt(ahead), w = 2 * wide / lanes * 0.82 * (s.hit ? 1 : k), tallness = H * 0.115 * (s.hit ? 1 : k);
         g.globalAlpha = s.hit ? 1 - since / 0.4 : s.missed ? 0.35 : 1;
-        g.fillStyle = secret ? '#fff' : s.hit && !s.points ? '#8a94b8' : COLOR[s.chord]; g.strokeStyle = INK; g.lineWidth = 1 + 2 * k;
-        g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - tallness / 2, w, tallness, tallness * 0.3) : g.rect(x - w / 2, y - tallness / 2, w, tallness); g.fill(); g.stroke();
-        label(secret ? '?' : s.chord, x, y + tallness * 0.04, tallness * 0.72, secret ? INK : '#fff');
+        g.strokeStyle = INK; g.lineWidth = 1 + 2 * k;
+        for (const c of secret ? s.hidden : [s.chord]) {
+          const x = xAt(middle(c), s.hit ? 0 : ahead);
+          g.fillStyle = secret ? '#fff' : s.hit && !s.points ? '#8a94b8' : COLOR[s.chord]; // every "?" looks the same
+          g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - tallness / 2, w, tallness, tallness * 0.3) : g.rect(x - w / 2, y - tallness / 2, w, tallness); g.fill(); g.stroke();
+          label(secret ? '?' : s.chord, x, y + tallness * 0.04, tallness * 0.72, secret ? INK : '#fff');
+        }
         g.globalAlpha = 1;
       }
       if (b < 0 && b >= -clicks) label(String(Math.floor(b + clicks) + 1), W / 2, H * 0.5, H * 0.24, INK);
     }
 
-    const KEYS = { 1: '1', 5: '5', ArrowLeft: '1', ArrowRight: '5' };
+    const KEYS = { ...Object.fromEntries(used.map(c => [c, c])), ...(lanes === 2 && { ArrowLeft: '1', ArrowRight: '5' }) };
     const down = e => { const c = KEYS[e.key]; if (!c || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (!e.repeat) press(c, e.timeStamp); };
-    for (const c of ['1', '5']) {
+    for (const c of used) {
       pads[c].addEventListener('pointerdown', e => { if (!e.button) press(c, e.timeStamp); });
       pads[c].addEventListener('click', e => { if (e.detail === 0) press(c, e.timeStamp); }); // Enter or space on a focused pad
     }
@@ -193,6 +206,6 @@ const JamGame = (() => {
     draw();
   }
 
-  const NAMES = { 'jam-1': 'Playing the 1 chord', 'jam-5': 'Playing the 5 chord', 'jam-ear': 'Choosing chords by ear' };
-  return { id: 'jam', title: 'Chord Jam', blurb: 'Be the band. Play the 1 and 5 chords in time with a song.', levels: LEVELS, brief, start, chart, nearest, grade, score, skillName: key => NAMES[key] || null };
+  const SKILLS = { ...Object.fromEntries([1, 2, 4, 5, 6].map(c => [`jam-${c}`, `Playing the ${c} chord`])), 'jam-ear': 'Choosing chords by ear' };
+  return { id: 'jam', title: 'Chord Jam', blurb: 'Be the band. Play the chords in time with a song.', levels: LEVELS, brief, start, chart, nearest, grade, score, skillName: key => SKILLS[key] || null };
 })();

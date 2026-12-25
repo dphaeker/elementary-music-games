@@ -134,13 +134,21 @@ test('jam songs have full measures, and the tune fits every chord change', () =>
     const measures = song.tune.split('|'), length = m => m.trim().split(/\s+/).reduce((n, t) => n + eval(t.split(':')[1]), 0);
     assert.equal(measures.length, song.chords.length, song.title);
     measures.forEach((m, n) => assert.ok(Math.abs(length(m) + (n === measures.length - 1 && song.pickup ? length(song.pickup) : 0) - song.beats) < 0.01 || (n === measures.length - 1 && Math.abs(length(m) - song.beats) < 0.01), `${song.title}, measure ${n + 1}`));
-    const { slots, notes } = JamGame.chart(i + 1);
-    for (const [k, s] of slots.entries()) if (slots[k - 1]?.chord !== s.chord) {
-      const note = notes.find(n => n.at <= s.at + 0.01 && n.at + n.beats > s.at + 0.01), step = (note.half + 12) % 12;
-      assert.ok((s.chord === '1' ? [0, 4, 7] : [7, 11, 2, 5]).includes(step), `${song.title}, beat ${s.at}`);
-    }
-    assert.ok(slots.some(s => s.chord === '5'));
+    // Over each stretch of one chord, notes that belong to the chord (or its 7th) fill at least half of the tune.
+    const { slots, notes, used, total } = JamGame.chart(i + 1), size = song.beats, spans = [];
+    song.chords.forEach((entry, m) => entry.split(' ').forEach((c, k, parts) => { const at = m * size + k * size / parts.length; if (spans.at(-1)?.c !== c) spans.push({ c, at }); }));
+    const fits = { 1: [0, 4, 7], 2: [2, 5, 9, 0], 4: [5, 9, 0], 5: [7, 11, 2, 5], 6: [9, 0, 4] };
+    spans.forEach((span, k) => {
+      const end = spans[k + 1]?.at ?? song.chords.length * size; let good = 0, all = 0;
+      for (const n of notes) { const shared = Math.min(end, n.at + n.beats) - Math.max(span.at, n.at); if (shared > 0.01) { all += shared; if (fits[span.c].includes((n.half + 12) % 12)) good += shared; } }
+      assert.ok(good >= all * 0.499, `${song.title}, beat ${span.at}: ${good} of ${all}`);
+    });
+    assert.deepEqual([...new Set(slots.map(s => s.chord))].sort().join(), [...used].join());
+    assert.ok(slots.length >= 16 && slots.at(-1).at < total && song.grade >= 3 && song.grade <= 8);
+    for (const s of slots) if (s.hidden) assert.ok(s.hidden[0] === s.chord && s.hidden[1] !== s.chord && used.includes(s.hidden[1]));
   });
+  assert.deepEqual([...new Set(JAM_SONGS.flatMap(s => s.chords.join(' ').split(' ')))].sort().join(), '1,2,4,5,6');
+  assert.equal(fs.readFileSync(path.join(__dirname, '../public/backend.js'), 'utf8').match(/jam: (\d+)/)[1], String(JAM_SONGS.length));
 });
 test('jam scoring needs the right chord at the right time', () => {
   const { slots } = JamGame.chart(1), beat = 0.6;

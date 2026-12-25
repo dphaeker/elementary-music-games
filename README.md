@@ -62,7 +62,7 @@ Students can replay and slow down every sound, take a hint for half the points, 
 
 | Game | What students practice |
 | --- | --- |
-| **Chord Jam** | Playing the 1 and 5 chords live, in time with a song. Later songs hide some chords, so students choose by ear |
+| **Chord Jam** | Playing the 1, 2, 4, 5 and 6 chords live, in time with 22 songs. Later songs hide some chords, so students choose by ear |
 | **Note Launcher** | A first-person game: look around the dunes and launch notes at the card that fits what you read or hear |
 | **Countdown Rhythms** | Note and rest values, then playing patterns in time with the space bar |
 | **Beat Patrol** | Strong beats, time signatures and filling a measure |
@@ -75,7 +75,7 @@ Students can replay and slow down every sound, take a hint for half the points, 
 | **Classical Time Capsule** | Famous works by Haydn, Mozart and Beethoven in grade 3, then one period of music each year |
 | **Rocket Composer** | Writing short songs, which the teacher can play back |
 
-Each game has three levels for grade 3 and one for each grade from 4 to 8, except Sky High, which is for grade 3 only. Each mission and unit check scores up to 1,000 points. A student's total adds up their best scores, so replaying can only help.
+Each game has three levels for grade 3 and one for each grade from 4 to 8. Sky High is for grade 3 only, and Chord Jam has several songs for every grade. Each mission and unit check scores up to 1,000 points. A student's total adds up their best scores, so replaying can only help.
 
 ## Run it for a class
 
@@ -118,7 +118,7 @@ node server.js --set-password CLASSCODE "new password"
 - [Mutopia Project](https://www.mutopiaproject.org): A Little Night Music, Turkish March, Queen of the Night, Symphony No. 5, For Elise
 - [OpenScore String Quartets](https://github.com/OpenScore/StringQuartets): Haydn's Emperor Quartet
 
-The Surprise Symphony and Ode to Joy are melody only and were entered by hand. So were the tunes in `public/games/more-works.js`, which grades 4 to 8 use to hear other periods. The two-chord songs in `public/games/jam-songs.js` are traditional or in the public domain, and were also entered by hand.
+The Surprise Symphony and Ode to Joy are melody only and were entered by hand. So were the tunes in `public/games/more-works.js`, which grades 4 to 8 use to hear other periods. The Chord Jam songs in `public/games/jam-songs.js` are traditional or in the public domain, and were also entered by hand. Four of them (Roadrunner Run, Radar Blues, Moonlight on the Dunes and Night Flight) were written for this site.
 
 ## Code
 

@@ -11,7 +11,7 @@ const HIGHER_UNITS = (() => {
     { missions: (g, e) => [['intervals', e], ['solfa', e], ['echo', g]], sources: (g, e) => [['intervals', e, 5], ['solfa', e, 3]], standards: ['Pr4.2', 'Re7.2'] },
     { missions: g => [['signals', g - 1], ['signals', g]], sources: g => [['signals', g, 7]], standards: ['Pr4.3', 'Re8.1'] },
     { missions: g => [['instruments', g]], sources: g => [['instruments', g, 9]], standards: ['Re7.2', 'Cn11.0'] },
-    { missions: (g, e) => [['chords', e], ['scales', e], ['harmony', e]], sources: (g, e) => [['chords', e, 3], ['scales', e, 3], ['harmony', e, 2]], extra: g => [['jam', g]], standards: ['Pr4.2', 'Re7.2'] },
+    { missions: (g, e) => [['chords', e], ['scales', e], ['harmony', e]], sources: (g, e) => [['chords', e, 3], ['scales', e, 3], ['harmony', e, 2]], extra: g => JamGame.levels.flatMap((l, i) => l.grade === g ? [['jam', i + 1]] : []), standards: ['Pr4.2', 'Re7.2'] },
     { missions: g => [['form', g], ['composers', g]], sources: g => [['form', g, 4], ['composers', g, 5]], standards: ['Re7.2', 'Re9.1', 'Cn11.0'] },
     { missions: g => [['compose', g - 1], ['compose', g]], sources: (g, e) => [['dictation', e, 2], ['melody', e, 2], ['harmony', e, 3]], standards: ['Cr1.1', 'Cr2.1', 'Cr3.1', 'Cr3.2'] },
   ];

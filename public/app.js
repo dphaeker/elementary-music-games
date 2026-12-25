@@ -132,8 +132,8 @@ const RANKS = [[0, 'Sand Cadet'], [3000, 'Dune Scout'], [10000, 'Range Ranger'],
 const rank = total => RANKS.filter(([need]) => total >= need).pop()[1];
 
 let hubTab = null, viewGrade = null;
-// The arcade shows the levels made for one grade. Levels 1 to 3 are grade 3, and after that the level is the grade.
-const levelsFor = (g, grade) => g.levels.map((l, i) => [l, i + 1]).filter(([, n]) => grade === 3 ? n <= 3 : n === grade);
+// The arcade shows the levels made for one grade. A level can name its grade. If not, levels 1 to 3 are grade 3 and after that the level is the grade.
+const levelsFor = (g, grade) => g.levels.map((l, i) => [l, i + 1]).filter(([l, n]) => l.grade ? l.grade === grade : grade === 3 ? n <= 3 : n === grade);
 function hub() {
   viewGrade ||= me.grade || 3; // the class grade, until the student looks at another one
   // Open the section where this student has the most points.
@@ -196,9 +196,10 @@ async function results(game, level, result, trail) {
   if (!guest) { try { await save(); } catch (e) { problem = e.message; } }
   const missed = Object.entries(result.skills).filter(([, [r, o]]) => r < o).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([k]) => skillName(k)).filter(Boolean).slice(0, 3);
   const y = 250 - points * 0.2, next = trail && trail.next();
+  const inOrder = Course.GRADES.flatMap(grade => levelsFor(game, grade)).map(([, n]) => n), after = inOrder[inOrder.indexOf(level) + 1];
   const buttons = trail
     ? [next && !(next[0] === game.id && next[1] === level) && h('button', { class: 'go', onclick: () => briefing(GAMES.find(g => g.id === next[0]), next[1], trail) }, `Next: ${trail.label(next)}`), h('button', { onclick: () => mission(game, level, trail) }, 'Play again'), h('button', { onclick: trail.open }, trail.back), !next && h('button', { class: 'go', onclick: home }, trail.all)]
-    : [h('button', { class: 'go', onclick: () => mission(game, level) }, 'Play again'), level < game.levels.length && h('button', { onclick: () => briefing(game, level + 1) }, 'Next level'), h('button', { onclick: home }, 'All missions')];
+    : [h('button', { class: 'go', onclick: () => mission(game, level) }, 'Play again'), after && h('button', { onclick: () => briefing(game, after) }, 'Next level'), h('button', { onclick: home }, 'All missions')];
   const retry = problem && h('div', { class: 'row' }, h('p', { class: 'error' }, `Your score is not saved yet. ${problem}`), h('button', { onclick: async () => { try { await save(); retry.replaceWith(h('p', {}, 'Saved!')); } catch (e) { say(e.message); } } }, 'Save again'));
   const flight = h('div', { class: 'flight', html: svg(200, 300, `<defs><linearGradient id="up" x2="0" y2="1"><stop stop-color="#14264a"/><stop offset=".5" stop-color="#1d74b8"/><stop offset="1" stop-color="#bfe6ec"/></linearGradient></defs><rect width="200" height="300" fill="url(#up)"/><circle cx="45" cy="34" r="17" fill="#fff3b0"/>
     ${[600, 800, 950].map((p, i) => `<path d="M112 ${250 - p * 0.2}h78" stroke="#fffdf7" stroke-width="2" stroke-dasharray="5 5"/><text x="190" y="${244 - p * 0.2}" text-anchor="end" fill="#fffdf7" font-size="13" font-family="Atkinson,sans-serif">${i + 1} star${i ? 's' : ''}</text>`).join('')}
