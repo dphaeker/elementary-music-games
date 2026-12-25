@@ -36,6 +36,7 @@ const Notation = (() => {
     for (let i = 0; i < 5; i++) out += `<path d="M10 ${bottom - i * space}H${width - 10}" stroke="#46557a" stroke-width="2"/>`;
     out += clef === 'treble' ? glyph('treble', 20, bottom - space, space, `fill="${INK}"`) : glyph('bass', 20, bottom - 3 * space, space, `fill="${INK}"`);
     for (const n of notes) {
+      if (n.rest) { out += glyph('restQ', n.x, bottom - 2 * space, space, `fill="${INK}"`); continue; }
       const y = yOf(n.name), s = step(n.name) - low;
       for (let l = -2; l >= s; l -= 2) out += `<path d="M${n.x - space * 0.5} ${bottom - l * space / 2}h${space * 2.2}" stroke="${INK}" stroke-width="2.500"/>`;
       for (let l = 10; l <= s; l += 2) out += `<path d="M${n.x - space * 0.5} ${bottom - l * space / 2}h${space * 2.2}" stroke="${INK}" stroke-width="2.500"/>`;

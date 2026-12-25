@@ -1,17 +1,41 @@
 # White Sands Music Range
 
-Six music learning games for elementary students, set among the dunes, rockets and radar dishes of White Sands, New Mexico.
+A 3rd grade music course made of ten learning games, set among the dunes, rockets and radar dishes of White Sands, New Mexico.
 
-| Game | What students practice | Levels |
+## The course
+
+Nine units of about four weeks each, then a final. Every unit has a short lesson, missions, and a 10-question check. A score of 700 out of 1,000 passes.
+
+| Unit | Weeks | Missions |
 | --- | --- | --- |
-| **Countdown Rhythms** | How long notes and rests last, then tapping patterns in time | Long and short, Eighths and rests, Full countdown |
-| **Radar Notes** | Naming notes on the staff | Middle C to G, Treble staff, Bass staff |
-| **Echo Canyon** | Remembering a short tune and playing it back | Three pads, Five pads, The whole scale |
-| **Sky High** | Ear training | Higher or lower, Tune shapes, Major or minor |
-| **Secret Signals** | What the signs in written music mean | Loud and soft, Note changers, Speed and road signs |
-| **Classical Time Capsule** | Famous works by Haydn, Mozart and Beethoven, and the music of the Classical period | Composers and works, The Classical period, Listen and discover |
+| 1. Feel the Beat | 1 to 4 | Strong beats; quarter, half and whole notes |
+| 2. Rhythm Builders | 5 to 8 | Eighth notes and rests; time signatures; filling a measure |
+| 3. Notes on the Staff | 9 to 12 | Middle C to G; the treble staff; echoing tunes |
+| 4. Melodies on the Move | 13 to 16 | Higher and lower; tune shapes; longer echoes |
+| 5. Music with Feeling | 17 to 20 | Loud and soft; tempo; note signs |
+| 6. Meet the Orchestra | 21 to 24 | Four families; how they make sound; high and low |
+| 7. Musical Shapes | 25 to 28 | Same or different; AB and ABA; rondo, verse and refrain |
+| 8. Classical Time Travel | 29 to 32 | Major and minor; Haydn, Mozart and Beethoven |
+| 9. Compose and Perform | 33 to 36 | Three songs of your own; a harder rhythm challenge |
 
-Each mission scores up to 1,000 points. A student's total adds up their best score on every mission, so replaying can only help.
+Units are never locked, so a teacher can change the order. The teacher page has a printable course guide with goals, a class activity for each unit, and suggested links to the National Core Arts Standards for grade 3. Games cannot score singing, moving or playing real instruments, so the class activities cover those.
+
+## The games
+
+| Game | What students practice |
+| --- | --- |
+| **Countdown Rhythms** | Note and rest values, then playing patterns in time with the space bar |
+| **Beat Patrol** | Strong beats, time signatures and filling a measure |
+| **Radar Notes** | Naming notes on the treble and bass staffs |
+| **Echo Canyon** | Remembering a short tune and playing it back |
+| **Sky High** | Ear training: higher or lower, tune shapes, major or minor |
+| **Secret Signals** | What the signs in written music mean |
+| **Instrument Hangar** | The four families of the orchestra |
+| **Shape Shifters** | Form: AB, ABA, rondo, verse and refrain |
+| **Classical Time Capsule** | Famous works by Haydn, Mozart and Beethoven, and the music of the Classical period |
+| **Rocket Composer** | Writing short songs, which the teacher can play back |
+
+Each game has three levels. Each mission and unit check scores up to 1,000 points. A student's total adds up their best scores, so replaying can only help.
 
 ## Run it for a class
 
@@ -61,6 +85,7 @@ The Surprise Symphony and Ode to Joy are melody only and were entered by hand.
 - `server.js`: web server and password hashing, no dependencies
 - `public/backend.js`: account, score and leaderboard rules, shared by the server and the one-device copy
 - `public/games/`: one file per game
+- `public/course.js`: the units, unit checks and course guide
 - `test/`: run with `npm test`
 
 Music symbols come from Bravura, and the typefaces are Bowlby One and Atkinson Hyperlegible. Their licenses are in `licenses/`. This is a fan-made classroom project and is not affiliated with the U.S. Army or White Sands Missile Range.

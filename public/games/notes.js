@@ -27,6 +27,12 @@ const NotesGame = (() => {
     return list.slice(0, ROUNDS);
   }
 
+  // Multiple-choice version for unit checks.
+  const questions = level => makeRounds(LEVELS[level - 1].notes).map(name => {
+    const { clef, tip } = LEVELS[level - 1], letters = shuffle([...'ABCDEFG'].filter(l => l !== name[0])).slice(0, 3).concat(name[0]).sort();
+    return { skill: `${clef}-${name}`, prompt: 'What note is this?', wide: true, figure: Notation.staff(clef, [{ name, x: 330 }]).html, choices: letters.map(text => ({ text })), answer: letters.indexOf(name[0]), explain: `This is ${name[0]}. ${tip}` };
+  });
+
   function start(level, { stage, progress, finish, onLeave }) {
     const { clef, notes, tip } = LEVELS[level - 1], rounds = makeRounds(notes), skills = {};
     let earned = 0, round = 0, tries = 0, locked = false, timer = 0, streak = 0;
@@ -92,6 +98,6 @@ const NotesGame = (() => {
     function record(name, right) { const s = skills[`${clef}-${name}`] ||= [0, 0]; s[0] += right ? 1 : 0; s[1]++; }
     ask();
   }
-  return { id: 'notes', title: 'Radar Notes', blurb: 'Spot notes on the staff and name them, A to G.', levels: LEVELS, brief, start, makeRounds,
+  return { id: 'notes', title: 'Radar Notes', blurb: 'Spot notes on the staff and name them, A to G.', levels: LEVELS, brief, questions, start, makeRounds,
     skillName: key => { const m = /^(treble|bass)-([A-G])(\d)$/.exec(key); return m ? `${m[2]}${m[3]} (${m[1]} clef)` : null; } };
 })();

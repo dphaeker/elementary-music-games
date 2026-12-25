@@ -4,10 +4,10 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 
 const context = vm.createContext({ document: {}, console, Object })
 context.window = context;
-context.Notation = { symbol: () => '' };
-for (const f of ['glyphs.js', 'ui.js', 'games/rhythm.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/works.js', 'games/composers.js'])
+;
+for (const f of ['glyphs.js', 'ui.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/works.js', 'games/composers.js', 'course.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public', f), 'utf8'), context);
-const { RhythmGame, NotesGame, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ RhythmGame, NotesGame, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
+const { RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
 
 test('every rhythm pattern fills two four-beat measures', () => {
   for (const { parts } of RhythmGame.levels) for (let i = 0; i < 300; i++) {
@@ -74,4 +74,43 @@ test('sign questions offer four different answers including the right one', () =
     assert.equal(new Set(options).size, 4);
     assert.ok(options.includes(id));
   }
+});
+test('measures add up and the missing note fits', () => {
+  const sum = items => items.reduce((n, i) => n + (i === '?' ? 0 : BeatsGame.BEATS[i]), 0);
+  for (let i = 0; i < 100; i++) {
+    for (const r of BeatsGame.makeRounds(2)) if (r.items) assert.equal(sum(r.items), r.top);
+    for (const r of BeatsGame.makeRounds(3)) assert.equal(sum(r.items) + BeatsGame.BEATS[r.missing], r.top);
+  }
+});
+test('instrument questions have one right family member', () => {
+  for (let i = 0; i < 50; i++) for (const r of InstrumentsGame.makeRounds(2)) if (r.kind === 'find')
+    assert.equal(r.options.filter(o => InstrumentsGame.familyOf(o) === InstrumentsGame.familyOf(r.id)).length, 1);
+  assert.equal(InstrumentsGame.makeRounds(3).length, 10);
+});
+test('form sections all last four beats and differ', () => {
+  for (const tune of FormGame.TUNES) {
+    for (const part of Object.values(tune)) assert.equal(part.reduce((n, p) => n + p[1], 0), 4);
+    assert.equal(new Set(Object.values(tune).map(p => JSON.stringify(p))).size, 3);
+  }
+});
+test('song goals can all be met, and an empty song meets none', () => {
+  const songs = ['13053201', '1305320213045321', '134015421340'];
+  songs.forEach((song, i) => {
+    const full = [...song].map(Number);
+    if (i === 2) full[11] = full[3] = 1;
+    assert.ok(ComposeGame.check(i + 1, full).every(Boolean), `level ${i + 1}: ${ComposeGame.check(i + 1, full)}`);
+    assert.ok(!ComposeGame.check(i + 1, full.map(() => 0)).some(Boolean));
+  });
+});
+test('the course only points at missions that exist and uses every one', () => {
+  const games = { rhythm: RhythmGame, beats: BeatsGame, notes: NotesGame, echo: EchoGame, ears: EarsGame, signals: SignalsGame, instruments: InstrumentsGame, form: FormGame, composers: ComposersGame, compose: ComposeGame };
+  const used = new Set();
+  assert.equal(Course.UNITS.length, 9);
+  for (const u of Course.UNITS) {
+    for (const [id, level] of [...u.missions, ...(u.extra || [])]) { assert.ok(games[id].levels[level - 1], `${id} ${level}`); used.add(`${id}-${level}`); }
+    for (const [id] of u.sources) assert.equal(typeof games[id].questions, 'function', id);
+    assert.ok(u.sources.reduce((n, s) => n + s[2], 0) + u.concepts.length >= 10, u.title);
+    for (const c of u.concepts) assert.equal(new Set(c.choices).size, 4, c.prompt);
+  }
+  assert.equal(used.size, 30);
 });

@@ -50,27 +50,14 @@ const EarsGame = (() => {
 
   const NAMES = { higher: 'Hearing higher notes', lower: 'Hearing lower notes', major: 'Hearing major', minor: 'Hearing minor', up: 'Tunes that go up', down: 'Tunes that go down', 'up-down': 'Tunes that go up then down', 'down-up': 'Tunes that go down then up', same: 'Notes that stay the same' };
   const ANSWERS = { higher: 'Higher', lower: 'Lower', same: 'The same', major: 'Major', minor: 'Minor' };
-  function start(level, { stage, progress, finish, onLeave }) {
-    const rounds = makeRounds(level), skills = {};
-    let earned = 0;
-    onLeave(() => Sound.stop());
-    const next = i => {
-      if (i === rounds.length) return finish({ earned, possible: rounds.length, skills });
-      progress(i / rounds.length);
-      const { kind, phrase } = rounds[i];
-      const options = level === 1 ? ['higher', 'same', 'lower'] : level === 2 ? shuffle(shuffle(Object.keys(SHAPES).filter(k => k !== kind)).slice(0, 3).concat(kind)) : ['major', 'minor'];
-      askQuestion(stage, {
-        prompt: ['Is the second note higher, lower or the same?', 'Which picture matches the tune?', 'Is this chord major or minor?'][level - 1],
-        tool: hearButton(phrase), choices: options.map(k => level === 2 ? { html: shapePicture(k) } : { text: ANSWERS[k] }), answer: options.indexOf(kind),
-        explain: level === 1 ? (kind === 'same' ? 'Both notes were the same.' : `The second note was ${kind}.`) : level === 2 ? `This tune: ${SHAPES[kind].name.toLowerCase()}.` : `It was ${kind}. ${kind === 'major' ? 'Major chords sound bright.' : 'Minor chords sound darker.'}`,
-      }, right => {
-        earned += right ? 1 : 0;
-        const s = skills[kind] ||= [0, 0]; s[0] += right ? 1 : 0; s[1]++;
-        next(i + 1);
-      });
-      play(phrase);
+  const questions = level => makeRounds(level).map(({ kind, phrase }) => {
+    const options = level === 1 ? ['higher', 'same', 'lower'] : level === 2 ? shuffle(shuffle(Object.keys(SHAPES).filter(k => k !== kind)).slice(0, 3).concat(kind)) : ['major', 'minor'];
+    return {
+      skill: kind, prompt: ['Is the second note higher, lower or the same?', 'Which picture matches the tune?', 'Is this chord major or minor?'][level - 1],
+      tool: hearButton(phrase), autoplay: () => play(phrase), choices: options.map(k => level === 2 ? { html: shapePicture(k) } : { text: ANSWERS[k] }), answer: options.indexOf(kind),
+      explain: level === 1 ? (kind === 'same' ? 'Both notes were the same.' : `The second note was ${kind}.`) : level === 2 ? `This tune: ${SHAPES[kind].name.toLowerCase()}.` : `It was ${kind}. ${kind === 'major' ? 'Major chords sound bright.' : 'Minor chords sound darker.'}`,
     };
-    next(0);
-  }
-  return { id: 'ears', title: 'Sky High', blurb: 'Use your ears. Is the music going up or down?', levels: LEVELS, brief, start, makeRounds, SCALE, skillName: key => NAMES[key] || null };
+  });
+  const start = (level, mission) => runQuiz(questions(level), mission);
+  return { id: 'ears', title: 'Sky High', blurb: 'Use your ears. Is the music going up or down?', levels: LEVELS, brief, questions, start, makeRounds, SCALE, skillName: key => NAMES[key] || null };
 })();

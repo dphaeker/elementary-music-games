@@ -98,30 +98,14 @@ const ComposersGame = (() => {
   }
   const workButtons = (player, works) => h('div', { class: 'works' }, works.map(w => h('button', { onclick: () => { player.load(w); player.start(); } }, w.title)));
 
-  function start(level, { stage, progress, finish, onLeave }) {
-    const rounds = makeRounds(level), skills = {};
-    let earned = 0;
-    onLeave(() => Sound.stop());
-    const next = i => {
-      Sound.stop();
-      if (i === rounds.length) return finish({ earned, possible: rounds.length, skills });
-      progress(i / rounds.length);
-      const player = rounds[i].tune ? workPlayer() : null;
-      if (player) player.load(work(rounds[i].tune), { mystery: true });
-      const item = rounds[i], order = shuffle(item.choices.map((_, n) => n));
-      askQuestion(stage, {
-        prompt: item.prompt, explain: item.explain, choices: order.map(n => ({ text: item.choices[n] })), answer: order.indexOf(0),
-        tool: player && player.el,
-      }, right => {
-        earned += right ? 1 : 0;
-        const s = skills[item.skill] ||= [0, 0]; s[0] += right ? 1 : 0; s[1]++;
-        next(i + 1);
-      });
-    };
-    next(0);
-  }
+  const questions = level => makeRounds(level).map(item => {
+    const order = shuffle(item.choices.map((_, n) => n)), player = item.tune ? workPlayer() : null;
+    if (player) player.load(work(item.tune), { mystery: true });
+    return { skill: item.skill, prompt: item.prompt, explain: item.explain, choices: order.map(n => ({ text: item.choices[n] })), answer: order.indexOf(0), tool: player && player.el };
+  });
+  const start = (level, mission) => runQuiz(questions(level), mission);
   const NAMES = { haydn: H, mozart: M, beethoven: B, period: 'The Classical period', instruments: 'Instruments and forms', listening: 'Listening' };
-  return { id: 'composers', title: 'Classical Time Capsule', blurb: 'Hear famous works by Mozart, Beethoven and Haydn.', levels: LEVELS, brief, start, makeRounds, BANK,
+  return { id: 'composers', title: 'Classical Time Capsule', blurb: 'Hear famous works by Mozart, Beethoven and Haydn.', levels: LEVELS, brief, questions, start, makeRounds, BANK,
     skillName: key => NAMES[key] || null,
     art: () => { const inner = id => portrait(id).replace('<svg ', '<svg width="96" height="111" '); return svg(360, 150, `<rect width="360" height="150" fill="#d5331f"/><path d="M0 118q90-26 180 0t180 0v32H0z" fill="#fffdf7"/><g transform="translate(18 20)">${inner('haydn')}</g><g transform="translate(132 12)">${inner('mozart')}</g><g transform="translate(246 20)">${inner('beethoven')}</g>`); } };
 })();

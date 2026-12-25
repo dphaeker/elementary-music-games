@@ -222,6 +222,6 @@ const RhythmGame = (() => {
     }
     nextQuestion(0);
   }
-  return { id: 'rhythm', title: 'Countdown Rhythms', blurb: 'Tap quarter notes, eighth notes and rests in time.', levels: LEVELS, brief, start, makePattern, judge,
+  return { id: 'rhythm', title: 'Countdown Rhythms', blurb: 'Tap quarter notes, eighth notes and rests in time.', levels: LEVELS, brief, questions, start, makePattern, judge,
     skillName: key => VALUES[key] ? VALUES[key][1][0].toUpperCase() + VALUES[key][1].slice(1) : null };
 })();

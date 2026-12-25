@@ -62,26 +62,14 @@ const SignalsGame = (() => {
     while (list.length < ROUNDS) list.push(...shuffle(ids));
     return list.slice(0, ROUNDS).map((id, i) => ({ id, findSign: i % 2 === 1, options: shuffle(shuffle(ids.filter(x => x !== id)).slice(0, 3).concat(id)) }));
   }
-  function start(level, { stage, progress, finish, onLeave }) {
-    const rounds = makeRounds(level), skills = {};
-    let earned = 0;
-    onLeave(() => Sound.stop());
-    const next = i => {
-      Sound.stop();
-      if (i === rounds.length) return finish({ earned, possible: rounds.length, skills });
-      progress(i / rounds.length);
-      const { id, findSign, options } = rounds[i], s = SIGNS[id];
-      askQuestion(stage, {
-        prompt: findSign ? `Find the sign: ${s.means.toLowerCase()}` : 'What does this sign tell you to do?', figure: findSign ? null : s.art, tool: hearButton(id),
-        choices: options.map(o => findSign ? { html: SIGNS[o].art } : { text: SIGNS[o].means }), answer: options.indexOf(id), explain: `This is ${s.name}: ${s.means.toLowerCase()}.`,
-      }, right => {
-        earned += right ? 1 : 0;
-        const k = skills[id] ||= [0, 0]; k[0] += right ? 1 : 0; k[1]++;
-        next(i + 1);
-      });
+  const questions = level => makeRounds(level).map(({ id, findSign, options }) => {
+    const s = SIGNS[id];
+    return {
+      skill: id, prompt: findSign ? `Find the sign: ${s.means.toLowerCase()}` : 'What does this sign tell you to do?', figure: findSign ? null : s.art, tool: hearButton(id),
+      choices: options.map(o => findSign ? { html: SIGNS[o].art } : { text: SIGNS[o].means }), answer: options.indexOf(id), explain: `This is ${s.name}: ${s.means.toLowerCase()}.`,
     };
-    next(0);
-  }
-  return { id: 'signals', title: 'Secret Signals', blurb: 'Crack the code of loud, soft, sharp, flat, fast and slow.', levels: LEVELS, brief, start, makeRounds, SIGNS,
+  });
+  const start = (level, mission) => runQuiz(questions(level), mission);
+  return { id: 'signals', title: 'Secret Signals', blurb: 'Crack the code of loud, soft, sharp, flat, fast and slow.', levels: LEVELS, brief, questions, start, makeRounds, SIGNS,
     skillName: key => Object.hasOwn(SIGNS, key) ? SIGNS[key].name[0].toUpperCase() + SIGNS[key].name.slice(1) : null };
 })();

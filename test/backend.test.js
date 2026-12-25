@@ -96,3 +96,10 @@ test('the server saves across restarts and only serves public files', async () =
   server.closeAllConnections(); server.close();
   fs.rmSync(dir, { recursive: true });
 });
+test('a composed song is stored for the teacher, and junk is dropped', () => {
+  const { api, teacher, join } = setup();
+  const ana = join('Ana');
+  const send = tune => api.call('submitScore', { game: 'compose', level: 1, earned: 4, possible: 5, tune }, ana);
+  send('13053210'); send('<script>');
+  assert.deepEqual(api.call('classReport', {}, teacher).students[0].attempts.map(a => a.tune), ['13053210', undefined]);
+});

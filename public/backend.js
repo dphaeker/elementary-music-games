@@ -5,7 +5,7 @@
   if (typeof module === 'object' && module.exports) module.exports = make();
   else root.createBackend = make();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const GAMES = { rhythm: 3, notes: 3, echo: 3, ears: 3, signals: 3, composers: 3 }; // game -> number of levels
+  const GAMES = { rhythm: 3, beats: 3, notes: 3, echo: 3, ears: 3, signals: 3, instruments: 3, form: 3, composers: 3, compose: 3, check: 10 }; // game -> number of levels
   const MAX_POINTS = 1000;
   const SESSION_MS = 12 * 3600 * 1000;
   const MAX_STUDENTS = 200;
@@ -178,7 +178,7 @@
         save();
         return profile(s.code, s.cls, s.studentId, s.student);
       },
-      submitScore({ game, level, earned, possible, skills }, token) {
+      submitScore({ game, level, earned, possible, skills, tune }, token) {
         const s = asStudent(token);
         if (!Object.hasOwn(GAMES, String(game)) || !Number.isInteger(level) || level < 1 || level > GAMES[game]) fail('Unknown mission.');
         if (!Number.isFinite(earned) || !Number.isFinite(possible) || possible <= 0 || possible > 500 || earned < 0 || earned > possible)
@@ -193,7 +193,9 @@
         const before = bests(s.student);
         const key = `${game}-${level}`;
         s.student.best = { ...before, [key]: Math.max(before[key] || 0, points) };
-        s.student.attempts.push({ at: now(), game, level, points, skills: cleanSkills });
+        const attempt = { at: now(), game, level, points, skills: cleanSkills };
+        if (game === 'compose' && /^[0-5]{4,32}$/.test(String(tune))) attempt.tune = String(tune); // one digit per beat, 0 is a rest
+        s.student.attempts.push(attempt);
         s.student.attempts = s.student.attempts.slice(-MAX_ATTEMPTS);
         save();
         return { points, isBest: points > (before[key] || 0), profile: profile(s.code, s.cls, s.studentId, s.student) };
@@ -216,7 +218,7 @@
           students: Object.entries(cls.students).map(([id, s]) => ({
             id, name: s.name, avatar: s.avatar, best: bests(s), total: total(bests(s)), ...report(s),
             lastPlayed: s.attempts.length ? s.attempts[s.attempts.length - 1].at : null,
-            attempts: s.attempts.map(({ at, game, level, points }) => ({ at, game, level, points })),
+            attempts: s.attempts.map(({ at, game, level, points, tune }) => ({ at, game, level, points, tune })),
           })).sort((a, b) => a.name.localeCompare(b.name)),
         };
       },
