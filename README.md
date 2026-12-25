@@ -1,6 +1,6 @@
 # White Sands Music Range
 
-A 3rd grade music course made of ten learning games, set among the dunes, rockets and radar dishes of White Sands, New Mexico.
+A 3rd grade music course and an ear training section for grades 4 to 8, set among the dunes, rockets and radar dishes of White Sands, New Mexico.
 
 ## The course
 
@@ -19,6 +19,22 @@ Nine units of about four weeks each, then a final. Every unit has a short lesson
 | 9. Compose and Perform | 33 to 36 | Three songs of your own; a harder rhythm challenge |
 
 Units are never locked, so a teacher can change the order. The teacher page has a printable course guide with goals, a class activity for each unit, and suggested links to the National Core Arts Standards for grade 3. Games cannot score singing, moving or playing real instruments, so the class activities cover those.
+
+## Ear training, grades 4 to 8
+
+Seven listening games, each with one level per grade, then a mixed 10-question workout for each grade (700 passes).
+
+| Game | Grade 4 | Grade 5 | Grade 6 | Grade 7 | Grade 8 |
+| --- | --- | --- | --- | --- | --- |
+| Interval Rangers | Same, step, skip, leap | 2nd, 3rd, 5th, octave | Six intervals going up | Major and minor, up and down | Ten intervals, also together |
+| Chord Control | Major or minor, note by note | Major or minor, all at once | Add diminished | Add augmented | Add dominant 7th |
+| Do Re Mi Relay | Do, mi, so | Do to so | Whole scale | Three-note patterns | Four-note patterns in minor |
+| Rhythm Detective | Quarters, eighths, rests | Sixteenths, dotted halves | Eighth and sixteenth mixes | Dotted quarters, syncopation | Triplets, dotted eighths |
+| Melody Match | Three notes | Four notes | Five notes | Six notes with leaps | Six notes in A minor |
+| Scale Station | Did the tune come home? | Major or minor | Add pentatonic | Add harmonic minor | Four modes |
+| Chord Trail | When the chord changes | Home or away | I, IV, V | Add vi | Cadences |
+
+Students can replay and slow down every sound, take a hint for half the points, and compare a wrong answer with the right one. All sounds are generated in the browser from the question itself, so questions change every time. The grade levels are suggestions, not an official sequence. The teacher page has a printable ear training guide.
 
 ## The games
 
@@ -84,7 +100,8 @@ The Surprise Symphony and Ode to Joy are melody only and were entered by hand.
 
 - `server.js`: web server and password hashing, no dependencies
 - `public/backend.js`: account, score and leaderboard rules, shared by the server and the one-device copy
-- `public/games/`: one file per game
+- `public/games/`: one file per game, except that `ear-games.js` holds all seven ear training games
+- `public/course.js` and `public/ear-course.js`: the 3rd grade course and the ear training section
 - `public/course.js`: the units, unit checks and course guide
 - `test/`: run with `npm test`
 

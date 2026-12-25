@@ -86,6 +86,7 @@ const Course = (() => {
     id: 'check', title: 'Unit Checks', hidden: true, levels: [...UNITS.map(u => ({ title: u.title })), { title: 'Course final' }], questions,
     brief: level => h('div', { class: 'stack' }, h('p', {}, level < FINAL ? `Show what you learned in Unit ${level}. There are 10 questions.` : 'The final has 18 questions, two from every unit.'), h('p', {}, 'Score 700 points or more to pass. You can try again as many times as you like, and your best score counts.')),
     start: (level, mission) => runQuiz(questions(level), mission),
+    verdict: (points, level) => points >= PASS ? (level === FINAL ? 'You passed the 3rd grade course final!' : `You passed Unit ${level}!`) : `You need ${PASS} points to pass. Practice the unit and try again.`,
     skillName: key => { const m = /^unit-(\d)$/.exec(key); return m && UNITS[m[1] - 1] ? `Ideas from ${UNITS[m[1] - 1].title}` : null; },
   };
 
@@ -96,7 +97,9 @@ const Course = (() => {
   }
   const currentUnit = () => { for (let n = 1; n <= FINAL; n++) if (!passed(n)) return n; return null; };
   const label = ([id, level]) => id === 'check' ? (level === FINAL ? 'Course final' : 'Unit check') : `${game(id).title}: ${game(id).levels[level - 1].title}`;
-  const go = ([id, level], n) => briefing(game(id), level, n);
+  // Where a mission leads back to, and what comes after it.
+  const trail = n => ({ open: () => unitPage(n), next: () => nextIn(n), label, back: n === FINAL ? 'Back to the course' : `Back to Unit ${n}`, all: 'Course map' });
+  const go = ([id, level], n) => briefing(game(id), level, trail(n));
 
   function map() {
     const now = currentUnit(), done = unitsPassed(me.best);
@@ -130,5 +133,5 @@ const Course = (() => {
         h('p', {}, h('b', {}, 'Goals: '), u.can.join(' ')), h('p', {}, h('b', {}, 'Missions: '), u.missions.concat(u.extra || []).map(label).join('; '), '.'), h('p', {}, h('b', {}, 'Class activity: '), u.offline), h('p', { class: 'small' }, h('b', {}, 'Connects to: '), u.standards))),
       h('p', { class: 'small soft' }, 'Standards are from the National Core Arts Standards for General Music, grade 3. The matches are suggestions, so compare them with what your state and school require.')));
   }
-  return { UNITS, FINAL, PASS, check, map, unitPage, guide, nextIn, label, go, unitsPassed, unitQuestions };
+  return { UNITS, FINAL, PASS, check, map, unitPage, guide, nextIn, label, unitsPassed, unitQuestions };
 })();

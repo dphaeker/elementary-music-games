@@ -5,9 +5,9 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const context = vm.createContext({ document: {}, console, Object })
 context.window = context;
 ;
-for (const f of ['glyphs.js', 'ui.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/works.js', 'games/composers.js', 'course.js'])
+for (const f of ['glyphs.js', 'ui.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/ear-games.js', 'games/works.js', 'games/composers.js', 'course.js', 'ear-course.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public', f), 'utf8'), context);
-const { RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
+const { RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
 
 test('every rhythm pattern fills two four-beat measures', () => {
   for (const { parts } of RhythmGame.levels) for (let i = 0; i < 300; i++) {
@@ -113,4 +113,40 @@ test('the course only points at missions that exist and uses every one', () => {
     for (const c of u.concepts) assert.equal(new Set(c.choices).size, 4, c.prompt);
   }
   assert.equal(used.size, 30);
+});
+
+const earRounds = f => { for (const g of EarGames.list) for (let level = 1; level <= 5; level++) for (let i = 0; i < 30; i++) f(g, level, g.rounds(level)); };
+const sound = o => JSON.stringify(o.phrase.map(([n, at]) => [n, at]));
+test('every ear training question has one right answer that can be heard', () => {
+  earRounds((g, level, rounds) => {
+    assert.equal(rounds.length, 10);
+    for (const r of rounds) {
+      const where = `${g.id} level ${level}`;
+      assert.ok(r.options.length >= 2 && r.options[r.answer], where);
+      assert.equal(new Set(r.options.map(o => o.text || o.html)).size, r.options.length, `${where}: answers look different`);
+      assert.equal(new Set(r.options.map(sound)).size, r.options.length, `${where}: answers sound different`);
+      if (g.id !== 'chords') assert.equal(sound(r), sound(r.options[r.answer]), `${where}: the right answer is what plays`);
+      assert.ok(g.skillName(r.skill), `${where}: ${r.skill}`);
+      assert.match(r.skill, /^[a-z0-9-]{1,30}$/i);
+      for (const [notes] of r.phrase) for (const n of [].concat(notes)) assert.ok(n === 'tick' || (Number.isInteger(n) && n >= 40 && n <= 86), `${where}: note ${n}`);
+    }
+  });
+});
+test('intervals and chords are built from the right half steps', () => {
+  const game = id => EarGames.list.find(g => g.id === id);
+  for (let level = 2; level <= 5; level++) for (let i = 0; i < 50; i++) {
+    for (const r of game('intervals').rounds(level)) {
+      const [a, b] = r.phrase.flatMap(p => p[0]);
+      assert.equal(Math.abs(b - a), EarGames.INTERVALS[r.kind][0]);
+    }
+    for (const r of game('chords').rounds(level)) { const [notes] = r.phrase[0]; assert.deepEqual(notes.map(n => n - notes[0]), EarGames.CHORDS[r.kind][0]); }
+  }
+});
+test('dictation rhythms fill four beats and wrong answers start notes at other times', () => {
+  const g = EarGames.list.find(x => x.id === 'dictation');
+  for (let level = 1; level <= 5; level++) for (const r of [...g.rounds(level), ...g.rounds(level)]) {
+    assert.equal(r.options.length, level === 1 ? 3 : 4);
+    for (const o of r.options) assert.ok(Math.abs(o.cells.flatMap(c => EarGames.CELLS[c]).reduce((a, b) => a + b, 0) - 4) < 1e-9);
+    assert.equal(new Set(r.options.map(o => EarGames.onsets(o.cells).join())).size, r.options.length);
+  }
 });

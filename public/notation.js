@@ -27,7 +27,7 @@ const Notation = (() => {
     return svg(90, 90, symbol(type, type === 'whole' ? 31 : 33, type.endsWith('rest') ? 56 : 72, 15), label);
   };
 
-  // Staff with one or more pitches. notes: [{name:'G4', x, label, fill}]
+  // Staff with one or more pitches. notes: [{name:'G4', sharp, x, label, fill}]
   const step = name => Number(name[1]) * 7 + 'CDEFGAB'.indexOf(name[0]);
   function staff(clef, notes, { width = 560, height = 230, space = 22, over = '' } = {}) {
     const bottom = height / 2 + space * 2, low = step(clef === 'treble' ? 'E4' : 'G2');
@@ -40,6 +40,7 @@ const Notation = (() => {
       const y = yOf(n.name), s = step(n.name) - low;
       for (let l = -2; l >= s; l -= 2) out += `<path d="M${n.x - space * 0.5} ${bottom - l * space / 2}h${space * 2.2}" stroke="${INK}" stroke-width="2.500"/>`;
       for (let l = 10; l <= s; l += 2) out += `<path d="M${n.x - space * 0.5} ${bottom - l * space / 2}h${space * 2.2}" stroke="${INK}" stroke-width="2.500"/>`;
+      if (n.sharp) out += glyph('sharp', n.x - space * 1.25, y, space, `fill="${INK}"`);
       out += glyph('black', n.x, y, space, `fill="${n.fill || INK}"`);
       out += s >= 4 ? `<rect x="${n.x}" y="${y}" width="3" height="${space * 3.2}" fill="${n.fill || INK}"/>`
         : `<rect x="${n.x + space * 1.18 - 3}" y="${y - space * 3.2}" width="3" height="${space * 3.2}" fill="${n.fill || INK}"/>`;
