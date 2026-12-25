@@ -6,7 +6,7 @@
   else root.createBackend = make();
 })(typeof self !== 'undefined' ? self : this, function () {
   // game -> number of levels. "check" holds the grade 3 unit checks, and check4 to check8 the ones for grades 4 to 8.
-  const GAMES = { rhythm: 8, beats: 8, notes: 8, echo: 8, ears: 3, signals: 8, instruments: 8, form: 8, composers: 8, compose: 8, launcher: 8,
+  const GAMES = { rhythm: 8, beats: 8, notes: 8, echo: 8, ears: 3, signals: 8, instruments: 8, form: 8, composers: 8, compose: 8, launcher: 8, jam: 8,
     check: 10, check4: 10, check5: 10, check6: 10, check7: 10, check8: 10,
     intervals: 6, chords: 6, solfa: 6, dictation: 6, melody: 6, scales: 6, harmony: 6, workout: 6 };
   const cleanGrade = value => Number.isInteger(Number(value)) && value >= 3 && value <= 8 ? Number(value) : 3;

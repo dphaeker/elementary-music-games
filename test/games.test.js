@@ -4,9 +4,9 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 
 const context = vm.createContext({ document: { createElement: () => ({ setAttribute() {}, addEventListener() {}, append() {} }) }, console, Object });
 context.window = context;
-for (const f of ['glyphs.js', 'ui.js', 'audio.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/songs.js', 'games/ear-games.js', 'games/works.js', 'games/more-works.js', 'games/composers.js', 'games/launcher.js', 'course-units.js', 'course.js', 'ear-course.js'])
+for (const f of ['glyphs.js', 'ui.js', 'audio.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/songs.js', 'games/ear-games.js', 'games/works.js', 'games/more-works.js', 'games/composers.js', 'games/launcher.js', 'games/jam-songs.js', 'games/jam.js', 'course-units.js', 'course.js', 'ear-course.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public', f), 'utf8'), context);
-const { LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
+const { JamGame, JAM_SONGS, LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ JamGame, JAM_SONGS, LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
 
 test('every rhythm pattern fills two four-beat measures', () => {
   for (const { parts, focus } of RhythmGame.levels) for (let i = 0; i < 300; i++) {
@@ -102,7 +102,7 @@ test('song goals can all be met, and an empty song meets none', () => {
   });
 });
 test('every course only points at missions that exist, and together they use every one', () => {
-  const games = { rhythm: RhythmGame, beats: BeatsGame, notes: NotesGame, echo: EchoGame, ears: EarsGame, signals: SignalsGame, instruments: InstrumentsGame, form: FormGame, composers: ComposersGame, compose: ComposeGame, launcher: LauncherGame, ...Object.fromEntries(EarGames.list.map(g => [g.id, g])) };
+  const games = { rhythm: RhythmGame, beats: BeatsGame, notes: NotesGame, echo: EchoGame, ears: EarsGame, signals: SignalsGame, instruments: InstrumentsGame, form: FormGame, composers: ComposersGame, compose: ComposeGame, launcher: LauncherGame, jam: JamGame, ...Object.fromEntries(EarGames.list.map(g => [g.id, g])) };
   const used = new Set();
   for (const grade of Course.GRADES) {
     const { UNITS, check } = Course.of(grade);
@@ -128,6 +128,29 @@ test('hand-written questions have four different answers and a named skill', () 
       if (q.tune) assert.ok(WORKS.some(w => w.id === q.tune), q.tune);
     }
   }
+});
+test('jam songs have full measures, and the tune fits every chord change', () => {
+  JAM_SONGS.forEach((song, i) => {
+    const measures = song.tune.split('|'), length = m => m.trim().split(/\s+/).reduce((n, t) => n + eval(t.split(':')[1]), 0);
+    assert.equal(measures.length, song.chords.length, song.title);
+    measures.forEach((m, n) => assert.ok(Math.abs(length(m) + (n === measures.length - 1 && song.pickup ? length(song.pickup) : 0) - song.beats) < 0.01 || (n === measures.length - 1 && Math.abs(length(m) - song.beats) < 0.01), `${song.title}, measure ${n + 1}`));
+    const { slots, notes } = JamGame.chart(i + 1);
+    for (const [k, s] of slots.entries()) if (slots[k - 1]?.chord !== s.chord) {
+      const note = notes.find(n => n.at <= s.at + 0.01 && n.at + n.beats > s.at + 0.01), step = (note.half + 12) % 12;
+      assert.ok((s.chord === '1' ? [0, 4, 7] : [7, 11, 2, 5]).includes(step), `${song.title}, beat ${s.at}`);
+    }
+    assert.ok(slots.some(s => s.chord === '5'));
+  });
+});
+test('jam scoring needs the right chord at the right time', () => {
+  const { slots } = JamGame.chart(1), beat = 0.6;
+  assert.equal(JamGame.nearest(slots, 0.1, beat), 0);
+  assert.equal(JamGame.nearest(slots, 1.2, beat), -1);
+  assert.equal(JamGame.grade(slots[0], '1', 0.05, beat), 1);
+  assert.equal(JamGame.grade(slots[0], '1', 0.2, beat), 0.8);
+  assert.equal(JamGame.grade(slots[0], '5', 0, beat), 0);
+  slots.forEach(s => { s.points = 1; }); assert.ok(Math.abs(JamGame.score(slots) - 1) < 1e-9);
+  slots.forEach(s => { s.points = s.chord === '1' ? 1 : 0; }); assert.ok(Math.abs(JamGame.score(slots) - 0.5) < 1e-9); // only ever pressing 1
 });
 test('launcher waves have one right card and a named skill', () => {
   const named = key => [RhythmGame, NotesGame, SignalsGame, ...EarGames.list].some(g => g.skillName(key));

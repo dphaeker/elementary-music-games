@@ -62,6 +62,7 @@ Students can replay and slow down every sound, take a hint for half the points, 
 
 | Game | What students practice |
 | --- | --- |
+| **Chord Jam** | Playing the 1 and 5 chords live, in time with a song. Later songs hide some chords, so students choose by ear |
 | **Note Launcher** | A first-person game: look around the dunes and launch notes at the card that fits what you read or hear |
 | **Countdown Rhythms** | Note and rest values, then playing patterns in time with the space bar |
 | **Beat Patrol** | Strong beats, time signatures and filling a measure |
@@ -117,7 +118,7 @@ node server.js --set-password CLASSCODE "new password"
 - [Mutopia Project](https://www.mutopiaproject.org): A Little Night Music, Turkish March, Queen of the Night, Symphony No. 5, For Elise
 - [OpenScore String Quartets](https://github.com/OpenScore/StringQuartets): Haydn's Emperor Quartet
 
-The Surprise Symphony and Ode to Joy are melody only and were entered by hand. So were the tunes in `public/games/more-works.js`, which grades 4 to 8 use to hear other periods.
+The Surprise Symphony and Ode to Joy are melody only and were entered by hand. So were the tunes in `public/games/more-works.js`, which grades 4 to 8 use to hear other periods. The two-chord songs in `public/games/jam-songs.js` are traditional or in the public domain, and were also entered by hand.
 
 ## Code
 
