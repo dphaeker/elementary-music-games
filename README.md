@@ -62,7 +62,7 @@ Students can replay and slow down every sound, take a hint for half the points, 
 
 | Game | What students practice |
 | --- | --- |
-| **Chord Jam** | Playing the 1, 2, 4, 5 and 6 chords live, in time with 22 songs. Later songs hide some chords, so students choose by ear |
+| **Chord Jam** | Playing the 1, 2, 4, 5 and 6 chords live, in time with 22 songs and 15 classical melodies. Later songs hide some chords, so students choose by ear |
 | **Note Launcher** | A first-person game: look around the dunes and launch notes at the card that fits what you read or hear |
 | **Countdown Rhythms** | Note and rest values, then playing patterns in time with the space bar |
 | **Beat Patrol** | Strong beats, time signatures and filling a measure |
@@ -119,6 +119,13 @@ node server.js --set-password CLASSCODE "new password"
 - [OpenScore String Quartets](https://github.com/OpenScore/StringQuartets): Haydn's Emperor Quartet
 
 The Surprise Symphony and Ode to Joy are melody only and were entered by hand. So were the tunes in `public/games/more-works.js`, which grades 4 to 8 use to hear other periods. The Chord Jam songs in `public/games/jam-songs.js` are traditional or in the public domain, and were also entered by hand. Four of them (Roadrunner Run, Radar Blues, Moonlight on the Dunes and Night Flight) were written for this site.
+
+The 15 classical works in Chord Jam are melody only, with no words. They are short, some are in an easier key, and their chords are simplified to 1, 2, 4, 5 and 6. The notes were entered by hand after checking these scores:
+
+- [Mutopia Project](https://www.mutopiaproject.org): Ode to Joy, The Happy Farmer, The Blue Danube, Toreador Song (Carmen prelude), New World Symphony, Minuet in G, Canon in D, Emperor Quartet (as a hymn) and Mozart's Sonata in A
+- [OpenScore Lieder](https://github.com/OpenScore/Lieder): Brahms' Lullaby and The Trout
+- [music21 corpus](https://github.com/cuthbertLab/music21): La donna è mobile and Mozart's Sonata in C
+- The site's own MIDI data above: the Surprise Symphony and A Little Night Music
 
 ## Code
 

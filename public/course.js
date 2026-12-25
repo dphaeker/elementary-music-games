@@ -50,7 +50,7 @@ const Course = (() => {
     { title: 'Classical Time Travel', weeks: '29 to 32', idea: 'Music from the Classical period still sounds fresh today.',
       can: ['I can tell major from minor.', 'I can recognize famous works by Haydn, Mozart and Beethoven.'],
       words: [['Major', 'often sounds bright'], ['Minor', 'often sounds darker'], ['Symphony', 'a long piece for orchestra']],
-      missions: [['ears', 3], ['composers', 1], ['composers', 2], ['composers', 3]], extra: [['jam', 3]], sources: [['ears', 3, 2], ['composers', 1, 3], ['composers', 2, 3], ['composers', 3, 2]], concepts: [],
+      missions: [['ears', 3], ['composers', 1], ['composers', 2], ['composers', 3]], extra: [['jam', 3], ['jam', 23], ['jam', 24], ['jam', 25]], sources: [['ears', 3, 2], ['composers', 1, 3], ['composers', 2, 3], ['composers', 3, 2]], concepts: [],
       offline: 'Listen to a full movement together. Draw what you hear, then share which musical detail gave you the idea.', standards: 'MU:Re7.2.3a, MU:Re9.1.3a, MU:Cn11.0.3a' },
     { title: 'Compose and Perform', weeks: '33 to 36', idea: 'You can make your own music and share it.',
       can: ['I can write a song with a beginning, middle and end.', 'I can perform and listen with respect.'],

@@ -5,14 +5,14 @@ const JamGame = (() => {
   const PERFECT = 0.12, CLOSE = 0.25; // seconds either side of the beat
   const COLOR = { 1: '#1d74b8', 2: '#23714a', 4: '#7a3fa8', 5: '#d5331f', 6: '#a85200' }, TINT = { 1: '#d3e6f4', 2: '#d5ecdf', 4: '#e8daf3', 5: '#f8d9d3', 6: '#f8e2c8' }, INK = '#14264a', SUN = '#ffc929', SAND = '#fffdf7';
   const SCALE = [0, 2, 4, 5, 7, 9, 11], TONES = { 1: [0, 4, 7], 2: [2, 5, 9], 4: [5, 9, 12], 5: [7, 11, 14], 6: [9, 12, 16] };
-  const NAMES = { C: { 1: 'C', 2: 'Dm', 4: 'F', 5: 'G', 6: 'Am' }, F: { 1: 'F', 2: 'Gm', 4: 'B♭', 5: 'C', 6: 'Dm' }, G: { 1: 'G', 2: 'Am', 4: 'C', 5: 'D', 6: 'Em' } };
+  const NAMES = { C: { 1: 'C', 2: 'Dm', 4: 'F', 5: 'G', 6: 'Am' }, F: { 1: 'F', 2: 'Gm', 4: 'B♭', 5: 'C', 6: 'Dm' }, G: { 1: 'G', 2: 'Am', 4: 'C', 5: 'D', 6: 'Em' }, D: { 1: 'D', 2: 'Em', 4: 'G', 5: 'A', 6: 'Bm' } };
   const ABOUT = { 1: 'The home chord. It sounds settled, like the end of a song.', 2: 'A minor chord that likes to lead to 5.', 4: 'A bright step away from home. It can go to 5 or back to 1.', 5: 'The away chord. It wants to go back to 1.', 6: 'A minor chord that shares two notes with 1. It sounds more thoughtful.' };
   let slow = false;
 
   const number = text => { const [a, b = 1] = text.split('/'); return a / b; };
   const parse = text => text.trim().split(/\s+/).filter(t => t !== '|').map(t => {
-    const [, step, low, beats, word] = /^(\db?)(,?):([\d./]+):(.+)$/.exec(t);
-    return { half: step === '0' ? null : SCALE[step[0] - 1] - (step[1] ? 1 : 0) - (low ? 12 : 0), beats: number(beats), word };
+    const [, step, sign, octave, beats, word] = /^(\d)([b#]?)(,|'*):([\d./]+)(?::(.+))?$/.exec(t);
+    return { half: step === '0' ? null : SCALE[step - 1] + ({ b: -1, '#': 1 }[sign] || 0) + (octave === ',' ? -12 : 12 * octave.length), beats: number(beats), word };
   });
   // Everything that happens in a song, in beats from the first downbeat.
   function chart(level, random = Math.random) {
@@ -61,7 +61,7 @@ const JamGame = (() => {
 
   function brief(level) {
     const song = JAM_SONGS[level - 1], used = chordsOf(song), hides = song.hide[1] > 0, hear = c => h('button', { onclick: () => { Sound.start(); Sound.stop(); playChord(song, c, 0.08, 1.8); } }, 'Hear it');
-    return h('div', { class: 'stack' }, h('p', {}, 'The band plays the tune, and you play the chords. This whole song needs only ' + ['two', 'three', 'four', 'five'][used.length - 2] + ' of them.'),
+    return h('div', { class: 'stack' }, song.by && h('p', {}, h('b', {}, song.by), `, from ${song.from}. This version is short, with simple chords.`), h('p', {}, 'The band plays the tune, and you play the chords. This whole song needs only ' + ['two', 'three', 'four', 'five'][used.length - 2] + ' of them.'),
       h('div', { class: 'cards' }, used.map(c => [c, ABOUT[c]]).map(([c, text]) => h('div', { class: 'figure stack tight' }, h('h3', { style: `color:${COLOR[c]}` }, `${c} chord: ${chordName(song, c)}`), h('p', {}, text), h('div', {}, hear(c))))),
       h('ol', { class: 'steps' },
         h('li', {}, h('b', {}, 'Listen to the count'), h('span', {}, `${song.beats === 2 ? 4 : song.beats} clicks set the beat. Then the song begins.`)),
@@ -82,7 +82,7 @@ const JamGame = (() => {
     const speed = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Speed' }, [['Slower', true], ['Full speed', false]].map(([text, value]) => h('button', { 'aria-pressed': String(slow === value), onclick: e => { slow = value; [...speed.children].forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } }, text)));
     const controls = h('div', { class: 'row' }, button('Hear the song', 'hear'), button('Practice', 'practice'), button('Play for points', 'play', true), speed);
     const stopper = h('button', { onclick: () => { halt(); idle('Stopped. Start again when you are ready.'); } }, 'Stop the song'), bar = h('div', { class: 'row' }, controls);
-    stage.replaceChildren(h('h2', {}, song.title), words, canvas, h('div', { class: 'chordpads', style: `grid-template-columns:repeat(${lanes},minmax(0,1fr))` }, used.map(c => pads[c])), verdict, bar);
+    stage.replaceChildren(h('h2', {}, song.title), song.by ? h('p', { class: 'composer' }, song.by) : words, canvas, h('div', { class: 'chordpads', style: `grid-template-columns:repeat(${lanes},minmax(0,1fr))` }, used.map(c => pads[c])), verdict, bar);
 
     function halt() { cancelAnimationFrame(frame); Sound.stop(); run = null; }
     function idle(text) { verdict.textContent = text; bar.replaceChildren(controls); words.replaceChildren(); line = -1; progress(0); draw(); }
@@ -124,6 +124,7 @@ const JamGame = (() => {
       finish({ earned: Math.round(points * 1000) / 10, possible: 100, skills });
     }
     function showWords(b) {
+      if (song.by) return; // classical works have a melody and no words
       // The words show one line at a time. Notes just before a line (lead) belong to it.
       const lead = (song.lead ?? (song.pickup ? -run.notes[0].at : 0)) + 0.01, size = song.chords.length * song.beats, lines = Math.floor(song.chords.length / song.line);
       const at = b => { const pass = Math.floor(b / size); return pass * lines + Math.min(lines - 1, Math.floor((b - pass * size) / song.line / song.beats)); };

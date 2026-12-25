@@ -137,13 +137,15 @@ test('jam songs have full measures, and the tune fits every chord change', () =>
     // Over each stretch of one chord, notes that belong to the chord (or its 7th) fill at least half of the tune.
     const { slots, notes, used, total } = JamGame.chart(i + 1), size = song.beats, spans = [];
     song.chords.forEach((entry, m) => entry.split(' ').forEach((c, k, parts) => { const at = m * size + k * size / parts.length; if (spans.at(-1)?.c !== c) spans.push({ c, at }); }));
-    const fits = { 1: [0, 4, 7], 2: [2, 5, 9, 0], 4: [5, 9, 0], 5: [7, 11, 2, 5], 6: [9, 0, 4] };
+    const fits = { 1: [0, 4, 7], 2: [2, 5, 9, 0], 4: [5, 9, 0], 5: song.by ? [7, 11, 2, 5, 9] : [7, 11, 2, 5], 6: [9, 0, 4] }; // Strauss writes the 9th over the 5 chord
     spans.forEach((span, k) => {
       const end = spans[k + 1]?.at ?? song.chords.length * size; let good = 0, all = 0;
-      for (const n of notes) { const shared = Math.min(end, n.at + n.beats) - Math.max(span.at, n.at); if (shared > 0.01) { all += shared; if (fits[span.c].includes((n.half + 12) % 12)) good += shared; } }
+      for (const n of notes) { const shared = Math.min(end, n.at + n.beats) - Math.max(span.at, n.at); if (shared > 0.01) { all += shared; if (fits[span.c].includes((n.half + 24) % 12)) good += shared; } }
       assert.ok(good >= all * 0.499, `${song.title}, beat ${span.at}: ${good} of ${all}`);
     });
     assert.deepEqual([...new Set(slots.map(s => s.chord))].sort().join(), [...used].join());
+    // Classical works name their composer and have no words. Every other song has a word for each note.
+    assert.ok(song.by ? song.from && notes.every(n => !n.word) : notes.every(n => n.word), song.title);
     assert.ok(slots.length >= 16 && slots.at(-1).at < total && song.grade >= 3 && song.grade <= 8);
     for (const s of slots) if (s.hidden) assert.ok(s.hidden[0] === s.chord && s.hidden[1] !== s.chord && used.includes(s.hidden[1]));
   });
