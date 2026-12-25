@@ -8,36 +8,52 @@ const RhythmGame = (() => {
     eighth: [0.5, 'eighth note', 'Half a beat. Two make 1 beat: "ti-ti"'],
     'quarter-rest': [1, 'quarter rest', 'Silence for 1 beat. Shh!'],
     'half-rest': [2, 'half rest', 'Silence for 2 beats. Shh!'],
+    sixteenth: [0.25, 'sixteenth note', 'A quarter of a beat. Four make 1 beat: "ti-ka-ti-ka"'],
+    'dotted-quarter': [1.5, 'dotted quarter note', 'One and a half beats. The dot adds half of the note'],
+    'dotted-eighth': [0.75, 'dotted eighth note', 'Three quarters of a beat. A sixteenth note often finishes the beat'],
+    triplet: [1 / 3, 'triplet eighth note', 'A third of a beat. Three even notes make 1 beat: "tri-o-let"'],
   };
+  const BASIC = Object.keys(VALUES).slice(0, 7); // the signs in levels 1 to 3
+  const GROUPS = { // several notes that belong together
+    ssss: Array(4).fill('sixteenth'), ess: ['eighth', 'sixteenth', 'sixteenth'], sse: ['sixteenth', 'sixteenth', 'eighth'],
+    dqe: ['dotted-quarter', 'eighth'], eqe: ['eighth', 'quarter', 'eighth'], trip: Array(3).fill('triplet'), des: ['dotted-eighth', 'sixteenth'],
+  };
+  const sizeOf = part => part === 'pair' ? 1 : GROUPS[part] ? Math.round(GROUPS[part].reduce((n, t) => n + VALUES[t][0], 0)) : VALUES[part][0];
+  function expand(part, at) { // the notes of one part, starting on beat `at`
+    if (part === 'pair') return [{ type: 'eighth', at, beats: 0.5, beam: 1 }, { type: 'eighth', at: at + 0.5, beats: 0.5, beam: 2 }];
+    if (!GROUPS[part]) return [{ type: part, at, beats: VALUES[part][0], rest: part.endsWith('rest') }];
+    let from = 0;
+    return GROUPS[part].map((type, i) => { const beats = VALUES[type][0], n = { type, at: at + from, beats, group: part, first: i === 0, joined: sizeOf(part) === 1 }; from += beats; return n; });
+  }
+  // Levels 1 to 3 are grade 3. After that, the level is the grade. focus: a group every pattern should have.
   const LEVELS = [
     { title: 'Long and short', bpm: 72, learn: ['quarter', 'half', 'whole'], parts: ['quarter', 'quarter', 'half', 'whole'] },
     { title: 'Eighths and rests', bpm: 76, learn: ['eighth', 'quarter', 'quarter-rest', 'half'], parts: ['pair', 'pair', 'quarter', 'quarter', 'quarter-rest', 'half'] },
     { title: 'Full countdown', bpm: 84, learn: ['dotted-half', 'eighth', 'half-rest', 'quarter-rest'], parts: ['pair', 'pair', 'quarter', 'quarter-rest', 'half-rest', 'dotted-half', 'half'] },
+    { title: 'Sixteenth notes', bpm: 66, learn: ['sixteenth', 'eighth', 'quarter', 'half'], parts: ['ssss', 'ssss', 'pair', 'quarter', 'quarter', 'quarter-rest', 'half'], focus: ['ssss'] },
+    { title: 'Eighths meet sixteenths', bpm: 66, learn: ['sixteenth', 'eighth', 'dotted-half', 'quarter-rest'], parts: ['ess', 'sse', 'pair', 'quarter', 'quarter', 'quarter-rest'], focus: ['ess', 'sse'] },
+    { title: 'Dotted quarter notes', bpm: 76, learn: ['dotted-quarter', 'eighth', 'dotted-half', 'quarter'], parts: ['dqe', 'dqe', 'pair', 'quarter', 'half'], focus: ['dqe'] },
+    { title: 'Syncopation', bpm: 80, learn: ['dotted-quarter', 'eighth', 'sixteenth', 'half-rest'], parts: ['eqe', 'eqe', 'dqe', 'pair', 'quarter', 'quarter-rest'], focus: ['eqe'] },
+    { title: 'Triplets and dotted eighths', bpm: 69, learn: ['triplet', 'dotted-eighth', 'sixteenth', 'dotted-quarter'], parts: ['trip', 'trip', 'des', 'eqe', 'pair', 'quarter'], focus: ['trip', 'des'] },
   ];
-  const beatsText = n => n === 0.5 ? 'half a beat' : n === 1 ? '1 beat' : `${n} beats`;
+  const beatsText = n => ({ 0.25: 'a quarter of a beat', 0.5: 'half a beat', 0.75: 'three quarters of a beat', 1.5: '1 and a half beats' })[n] || (n < 1 ? 'a third of a beat' : '') || (n === 1 ? '1 beat' : `${n} beats`);
   const PRESS = 'Press the space bar on each note.';
   const PERFECT = 0.1, CLOSE = 0.19; // seconds either side of the beat
 
   // Two measures of four beats: [{type, at, beats, rest, beam}]
-  function makePattern(parts, random = Math.random) {
+  function makePattern(parts, focus = null, random = Math.random) {
     for (;;) {
       const out = [];
       for (let measure = 0; measure < 2; measure++) {
         let left = 4;
         while (left > 0) {
-          const options = parts.filter(p => (p === 'pair' ? 1 : VALUES[p][0]) <= left);
-          const part = options[Math.floor(random() * options.length)], at = measure * 4 + 4 - left;
-          if (part === 'pair') {
-            out.push({ type: 'eighth', at, beats: 0.5, beam: 1 }, { type: 'eighth', at: at + 0.5, beats: 0.5, beam: 2 });
-            left -= 1;
-          } else {
-            out.push({ type: part, at, beats: VALUES[part][0], rest: part.endsWith('rest') });
-            left -= VALUES[part][0];
-          }
+          const options = parts.filter(p => sizeOf(p) <= left), part = options[Math.floor(random() * options.length)];
+          out.push(...expand(part, measure * 4 + 4 - left));
+          left -= sizeOf(part);
         }
       }
       const kinds = new Set(out.map(n => n.type));
-      if (out.filter(n => !n.rest).length >= 4 && kinds.size >= 2 && !out[0].rest) return out;
+      if (out.filter(n => !n.rest).length >= 4 && kinds.size >= 2 && !out[0].rest && (!focus || out.some(n => focus.includes(n.group)))) return out;
     }
   }
 
@@ -75,7 +91,9 @@ const RhythmGame = (() => {
     }
     pattern.forEach((n, i) => {
       const { x, y } = spot(n.at), mark = `class="n${i}" fill="${Notation.INK}"`;
-      if (!n.beam) body += Notation.symbol(n.type, x, n.type === 'quarter-rest' ? y + 15 : y, space, mark);
+      if (n.joined) {
+        if (n.first) { const mine = pattern.slice(i, i + GROUPS[n.group].length); body += Notation.group(mine.map(m => ({ at: m.at - n.at, length: m.beats })), at => x + at * beatWidth, y, space, k => `class="n${i + k}" fill="${Notation.INK}"`); }
+      } else if (!n.beam) body += Notation.symbol(n.type, x, n.type === 'quarter-rest' ? y + 15 : y, space, mark);
       else {
         body += Notation.symbol('quarter', x, y, space, mark);
         if (n.beam === 2) body += Notation.beam(spot(n.at - 0.5).x, x, y, space);
@@ -101,18 +119,23 @@ const RhythmGame = (() => {
     [touchOnly() ? 'Tap the space bar on the screen' : 'Press the space bar', 'Press once each time the red arrow reaches a note. Press once even for a long note.'],
     ['Stay quiet on a rest', 'Do not press when the arrow reaches a rest. Extra presses lose points.'],
   ].map(([title, text]) => h('li', {}, h('b', {}, title), h('span', {}, text))));
-  const practicePattern = level => [['quarter', 0, 1], ['quarter', 1, 1], ['half', 2, 2], ['quarter', 4, 1], ['quarter', 5, 1],
-    ...(level === 1 ? [['half', 6, 2]] : [['quarter', 6, 1], ['quarter-rest', 7, 1]])].map(([type, at, beats]) => ({ type, at, beats, rest: type.endsWith('rest') }));
+  function practicePattern(level) {
+    const g = LEVELS[level - 1].focus?.[0];
+    const parts = level === 1 ? ['quarter', 'quarter', 'half', 'quarter', 'quarter', 'half'] : !g ? ['quarter', 'quarter', 'half', 'quarter', 'quarter', 'quarter', 'quarter-rest']
+      : sizeOf(g) === 1 ? ['quarter', g, 'half', 'quarter', g, 'half'] : [g, 'half', g, 'half'];
+    let at = 0;
+    return parts.flatMap(p => { const notes = expand(p, at); at += sizeOf(p); return notes; });
+  }
 
   function questions(level) {
-    const learn = LEVELS[level - 1].learn, list = [];
+    const learn = LEVELS[level - 1].learn, list = [], known = level < 4 ? BASIC : Object.keys(VALUES), lengths = [...new Set(known.map(t => VALUES[t][0]))];
     for (const type of shuffle(learn).concat(pick(learn)).slice(0, 4)) {
       const [beats, name] = VALUES[type];
       if (list.length % 2 === 0) {
-        const choices = shuffle([0.5, 1, 2, 3, 4].filter(b => b !== beats)).slice(0, 3).concat(beats).sort((a, b) => a - b);
+        const choices = shuffle(lengths.filter(b => b !== beats)).slice(0, 3).concat(beats).sort((a, b) => a - b);
         list.push({ skill: type, prompt: `How long does this ${name} last?`, figure: Notation.picture(type), choices: choices.map(b => ({ text: beatsText(b) })), answer: choices.indexOf(beats), explain: `A ${name} lasts ${beatsText(beats)}.`.replace('A eighth', 'An eighth') });
       } else {
-        const choices = shuffle(shuffle(Object.keys(VALUES).filter(t => t !== type)).slice(0, 3).concat(type));
+        const choices = shuffle(shuffle(known.filter(t => t !== type)).slice(0, 3).concat(type));
         list.push({ skill: type, prompt: `Which one is the ${name}?`, choices: choices.map(t => ({ html: Notation.picture(t) })), answer: choices.indexOf(type), explain: `That sign is the ${name}. It lasts ${beatsText(beats)}.` });
       }
     }
@@ -120,7 +143,7 @@ const RhythmGame = (() => {
   }
 
   function start(level, { stage, progress, finish, onLeave }) {
-    const { bpm, parts } = LEVELS[level - 1], beat = 60 / bpm, PATTERNS = 4;
+    const { bpm, parts, focus } = LEVELS[level - 1], beat = 60 / bpm, PATTERNS = 4;
     const skills = {}; let earned = 0; const possible = 4 * 2 + PATTERNS * 3;
     const addSkill = (key, right) => { const s = skills[key] ||= [0, 0]; s[0] += right; s[1] += 1; };
     let frame = 0, timer = 0, keydown = null, keyup = null, gone = false;
@@ -136,7 +159,7 @@ const RhythmGame = (() => {
     const nextQuestion = i => {
       progress(i / 8);
       if (i === quiz.length) return tapRound(-1); // practice first
-      askQuestion(stage, quiz[i], right => { earned += right ? 2 : 0; addSkill(quiz[i].skill, right ? 1 : 0); nextQuestion(i + 1); });
+      askQuestion(stage, quiz[i], points => { earned += 2 * points; addSkill(quiz[i].skill, points); nextQuestion(i + 1); });
     };
 
     function tapRound(round) {
@@ -144,7 +167,7 @@ const RhythmGame = (() => {
       const practice = round < 0;
       progress((4 + Math.max(0, round)) / 8);
       if (round === PATTERNS) return finish({ earned, possible, skills });
-      const pattern = practice ? practicePattern(level) : makePattern(parts);
+      const pattern = practice ? practicePattern(level) : makePattern(parts, focus);
       const { html, spot } = draw(pattern, stage.clientWidth > 600);
       const figure = h('div', { class: 'figure', html });
       const lamps = h('div', { class: 'lamps', 'aria-hidden': 'true' }, [1, 2, 3, 4].map(() => h('i')));

@@ -5,8 +5,11 @@
   if (typeof module === 'object' && module.exports) module.exports = make();
   else root.createBackend = make();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const GAMES = { rhythm: 3, beats: 3, notes: 3, echo: 3, ears: 3, signals: 3, instruments: 3, form: 3, composers: 3, compose: 3, check: 10,
-    intervals: 5, chords: 5, solfa: 5, dictation: 5, melody: 5, scales: 5, harmony: 5, workout: 5 }; // game -> number of levels
+  // game -> number of levels. "check" holds the grade 3 unit checks, and check4 to check8 the ones for grades 4 to 8.
+  const GAMES = { rhythm: 8, beats: 8, notes: 8, echo: 8, ears: 3, signals: 8, instruments: 8, form: 8, composers: 8, compose: 8,
+    check: 10, check4: 10, check5: 10, check6: 10, check7: 10, check8: 10,
+    intervals: 6, chords: 6, solfa: 6, dictation: 6, melody: 6, scales: 6, harmony: 6, workout: 6 };
+  const cleanGrade = value => Number.isInteger(Number(value)) && value >= 3 && value <= 8 ? Number(value) : 3;
   const MAX_POINTS = 1000;
   const SESSION_MS = 12 * 3600 * 1000;
   const MAX_STUDENTS = 200;
@@ -99,7 +102,7 @@
 
     const profile = (code, cls, id, student) => ({
       role: 'student', code, className: cls.name, id, name: student.name, avatar: student.avatar,
-      best: bests(student), total: total(bests(student)), showBoard: cls.showBoard,
+      best: bests(student), total: total(bests(student)), showBoard: cls.showBoard, grade: cls.grade || 3,
     });
 
     function report(student) {
@@ -117,14 +120,14 @@
     }
 
     const actions = {
-      createClass({ className, teacherName, password }) {
+      createClass({ className, teacherName, password, grade }) {
         const name = cleanName(className, 'A class name');
         const teacher = cleanName(teacherName, 'Your name');
         const pass = platform.hash(cleanPassword(password));
         let code;
         do code = Array.from({ length: 6 }, () => CODE_CHARS[platform.random(CODE_CHARS.length)]).join('');
         while (Object.hasOwn(state.classes, code));
-        state.classes[code] = { name, teacher, pass, open: true, showBoard: true, created: now(), students: {} };
+        state.classes[code] = { name, teacher, pass, grade: cleanGrade(grade), open: true, showBoard: true, created: now(), students: {} };
         const token = startSession(code, null);
         save();
         return { token, code };
@@ -169,7 +172,7 @@
       me(_, token) {
         const s = session(token);
         if (s.student) return profile(s.code, s.cls, s.studentId, s.student);
-        return { role: 'teacher', code: s.code, className: s.cls.name, name: s.cls.teacher };
+        return { role: 'teacher', code: s.code, className: s.cls.name, name: s.cls.teacher, grade: s.cls.grade || 3 };
       },
       updateMe({ avatar, pin }, token) {
         const s = asStudent(token);
@@ -195,7 +198,7 @@
         const key = `${game}-${level}`;
         s.student.best = { ...before, [key]: Math.max(before[key] || 0, points) };
         const attempt = { at: now(), game, level, points, skills: cleanSkills };
-        if (game === 'compose' && /^[0-5]{4,32}$/.test(String(tune))) attempt.tune = String(tune); // one digit per beat, 0 is a rest
+        if (game === 'compose' && /^[0-8]{4,32}$/.test(String(tune))) attempt.tune = String(tune); // one digit per beat, 0 is a rest
         s.student.attempts.push(attempt);
         s.student.attempts = s.student.attempts.slice(-MAX_ATTEMPTS);
         save();
@@ -215,7 +218,7 @@
       classReport(_, token) {
         const { code, cls } = asTeacher(token);
         return {
-          code, className: cls.name, teacher: cls.teacher, open: cls.open, showBoard: cls.showBoard,
+          code, className: cls.name, teacher: cls.teacher, open: cls.open, showBoard: cls.showBoard, grade: cls.grade || 3,
           students: Object.entries(cls.students).map(([id, s]) => ({
             id, name: s.name, avatar: s.avatar, best: bests(s), total: total(bests(s)), ...report(s),
             lastPlayed: s.attempts.length ? s.attempts[s.attempts.length - 1].at : null,
@@ -223,12 +226,13 @@
           })).sort((a, b) => a.name.localeCompare(b.name)),
         };
       },
-      updateClass({ open, showBoard }, token) {
+      updateClass({ open, showBoard, grade }, token) {
         const { cls } = asTeacher(token);
         if (typeof open === 'boolean') cls.open = open;
         if (typeof showBoard === 'boolean') cls.showBoard = showBoard;
+        if (grade !== undefined) cls.grade = cleanGrade(grade);
         save();
-        return { open: cls.open, showBoard: cls.showBoard };
+        return { open: cls.open, showBoard: cls.showBoard, grade: cls.grade || 3 };
       },
       updateStudent({ id, name, pin }, token) {
         const { cls, code } = asTeacher(token);

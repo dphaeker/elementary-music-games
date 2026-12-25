@@ -4,15 +4,21 @@ const EchoGame = (() => {
     { title: 'Three pads', pads: ['C4', 'E4', 'G4'], lengths: [2, 2, 3, 3, 4, 4] },
     { title: 'Five pads', pads: ['C4', 'D4', 'E4', 'G4', 'A4'], lengths: [3, 3, 4, 4, 5, 5] },
     { title: 'The whole scale', pads: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'], lengths: [3, 4, 4, 5, 5, 6] },
+    { title: 'Longer tunes', pads: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'], lengths: [4, 5, 5, 6, 6, 7] },
+    { title: 'Tunes with leaps', pads: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'], lengths: [4, 4, 5, 5, 6, 6], reach: 4 },
+    { title: 'The key of G', pads: ['D4', 'E4', 'F#4', 'G4', 'A4', 'B4', 'C5', 'D5'], lengths: [4, 5, 5, 6, 6, 7], reach: 3 },
+    { title: 'Tunes in A minor', pads: ['A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G#4', 'A4'], lengths: [4, 5, 5, 6, 7, 7], reach: 3 },
+    { title: 'The blues scale', pads: ['C4', 'Eb4', 'F4', 'F#4', 'G4', 'Bb4', 'C5'], lengths: [5, 5, 6, 6, 7, 8], reach: 3 },
   ];
+  const label = name => name[0] + ({ '#': '♯', b: '♭' }[name[1]] || '');
   const COLORS = ['#d5331f', '#b45309', '#8a6d00', '#17734a', '#0f7285', '#1d74b8', '#5b45a8', '#a3307a'];
 
   // Tunes start anywhere and move to a nearby pad, so they can be sung.
-  function makeTune(pads, length, random = Math.random) {
+  function makeTune(pads, length, reach = 2, random = Math.random) {
     const tune = [Math.floor(random() * pads)];
     while (tune.length < length) {
       const last = tune[tune.length - 1];
-      const near = Array.from({ length: pads }, (_, i) => i).filter(i => Math.abs(i - last) <= 2 && !(i === last && tune[tune.length - 2] === last));
+      const near = Array.from({ length: pads }, (_, i) => i).filter(i => Math.abs(i - last) <= reach && !(i === last && tune[tune.length - 2] === last));
       tune.push(near[Math.floor(random() * near.length)]);
     }
     return tune;
@@ -24,12 +30,12 @@ const EchoGame = (() => {
     h('p', {}, 'Tip: sing the tune in your head before you play it. You can hear it again as often as you like.'));
 
   function start(level, { stage, progress, finish, onLeave }) {
-    const { pads, lengths } = LEVELS[level - 1], skills = {};
+    const { pads, lengths, reach } = LEVELS[level - 1], skills = {};
     let earned = 0, round = 0, tune = [], at = 0, tries = 0, open = false, timers = [];
     const later = (f, ms) => timers.push(setTimeout(f, ms));
     const clear = () => { timers.forEach(clearTimeout); timers = []; Sound.stop(); buttons.forEach(b => b.classList.remove('lit')); };
     const title = h('h2'), verdict = h('p', { class: 'verdict', role: 'status' }), dots = h('div', { class: 'dots', 'aria-hidden': 'true' });
-    const buttons = pads.map((name, i) => h('button', { 'aria-label': `Pad ${i + 1}, note ${name[0]}`, style: `height:${40 + 60 * i / (pads.length - 1)}%;background:${COLORS[Math.round(i * 7 / (pads.length - 1))]}`, onclick: () => press(i) }, name[0]));
+    const buttons = pads.map((name, i) => h('button', { 'aria-label': `Pad ${i + 1}, note ${label(name)}`, style: `height:${40 + 60 * i / (pads.length - 1)}%;background:${COLORS[Math.round(i * 7 / (pads.length - 1))]}`, onclick: () => press(i) }, label(name)));
     const again = h('button', { onclick: () => playTune() }, 'Hear it again');
     const next = h('button', { class: 'go', onclick: () => { round++; newRound(); } }, 'Next tune');
     stage.replaceChildren(title, dots, h('div', { class: 'pads' }, buttons), h('div', { class: 'row' }, again, next), verdict);
@@ -49,7 +55,7 @@ const EchoGame = (() => {
     function newRound() {
       progress(round / lengths.length);
       if (round === lengths.length) return finish({ earned, possible: lengths.length, skills });
-      tune = makeTune(pads.length, lengths[round]); tries = 0;
+      tune = makeTune(pads.length, lengths[round], reach); tries = 0;
       title.textContent = `Tune ${round + 1} of ${lengths.length}: ${tune.length} notes`;
       next.classList.add('hidden'); again.classList.remove('hidden');
       playTune(500);
@@ -70,7 +76,7 @@ const EchoGame = (() => {
         const partial = 0.5 * at / tune.length;
         later(() => light(tune[at], 700), 400);
         later(() => Sound.note(pads[tune[at]], 0, 0.5), 400);
-        end(partial, `The next note was ${pads[tune[at]][0]}. You got ${at} of ${tune.length}.`);
+        end(partial, `The next note was ${label(pads[tune[at]])}. You got ${at} of ${tune.length}.`);
       }
     }
     function end(points, message) {

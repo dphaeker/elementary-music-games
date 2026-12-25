@@ -1,5 +1,5 @@
 // Screens: welcome, hub, mission, results.
-const GAMES = [RhythmGame, BeatsGame, NotesGame, EchoGame, EarsGame, SignalsGame, InstrumentsGame, FormGame, ComposersGame, ComposeGame, Course.check, ...EarGames.list, EarCourse.workout];
+const GAMES = [RhythmGame, BeatsGame, NotesGame, EchoGame, EarsGame, SignalsGame, InstrumentsGame, FormGame, ComposersGame, ComposeGame, ...Course.checks, ...EarGames.list, EarCourse.workout];
 const ARCADE = GAMES.filter(g => !g.hidden); // not the unit checks or the ear training section
 const MISSIONS = GAMES.reduce((sum, g) => sum + g.levels.length, 0);
 // Checks and workouts report skills that belong to other games.
@@ -62,7 +62,7 @@ function drawBar() {
 }
 async function signOut() {
   if (me.role !== 'guest') { try { await Store.call('signOut'); } catch { /* sign out here anyway */ } Store.forget(); }
-  me = null; hubTab = null; home();
+  me = null; hubTab = viewGrade = null; home();
 }
 async function home() {
   resetRocket();
@@ -83,7 +83,7 @@ function welcome(tab = 'join') {
   let avatar = 'rocket';
   const form = (fields, button, action, extra) => {
     const error = h('p', { class: 'error', role: 'alert' }), submit = h('button', { class: 'go' }, button);
-    const inputs = fields.map(({ label, ...attrs }) => [attrs.id, label, h('input', attrs)]);
+    const inputs = fields.map(({ label, options, ...attrs }) => [attrs.id, label, options ? h('select', attrs, options.map(([value, text]) => h('option', { value }, text))) : h('input', attrs)]);
     return h('form', { onsubmit: async event => {
       event.preventDefault(); submit.disabled = true; error.textContent = '';
       try { await Store.call(action, { ...Object.fromEntries(inputs.map(([id, , el]) => [id, el.value])), avatar }); await home(); }
@@ -95,7 +95,7 @@ function welcome(tab = 'join') {
     join: () => form([code, { id: 'name', label: 'First name or nickname', maxlength: 24, required: true, autocomplete: 'off' }, { ...pin, label: 'Make a secret PIN (4 numbers)' }], 'Join my class', 'joinClass', h('div', {}, h('b', {}, 'Pick a badge'), avatarPicker(avatar, id => { avatar = id; }))),
     student: () => form([code, { id: 'name', label: 'Your name', maxlength: 24, required: true, autocomplete: 'off' }, pin], 'Sign in', 'studentSignIn'),
     teacher: () => form([code, { id: 'password', label: 'Teacher password', type: 'password', required: true }], 'Open my class', 'teacherSignIn'),
-    create: () => form([{ id: 'className', label: 'Class name', maxlength: 24, required: true, placeholder: 'Room 12 Music' }, { id: 'teacherName', label: 'Your name', maxlength: 24, required: true }, { id: 'password', label: 'Make a password (8 or more characters)', type: 'password', minlength: 8, required: true, autocomplete: 'new-password' }], 'Create class', 'createClass'),
+    create: () => form([{ id: 'className', label: 'Class name', maxlength: 24, required: true, placeholder: 'Room 12 Music' }, { id: 'teacherName', label: 'Your name', maxlength: 24, required: true }, { id: 'grade', label: 'Grade', options: Course.GRADES.map(g => [g, `Grade ${g}`]) }, { id: 'password', label: 'Make a password (8 or more characters)', type: 'password', minlength: 8, required: true, autocomplete: 'new-password' }], 'Create class', 'createClass'),
   };
   const tabs = list => h('div', { class: 'tabs' }, list.map(([key, text]) => h('button', { 'aria-pressed': String(key === tab), onclick: () => welcome(key) }, text)));
   const teacher = tab === 'teacher' || tab === 'create';
@@ -117,7 +117,7 @@ async function sampleClass() {
     let i = 0;
     for (const [name, level] of Object.entries(skill)) {
       await Store.call('joinClass', { code, name, pin: '1234', avatar: Object.keys(AVATAR_ART)[i++ % 8] });
-      for (const g of GAMES) for (let l = 1; l <= (level > .8 ? 3 : level > .6 ? 2 : 1); l++) {
+      for (const g of GAMES) if (keys[g.id]) for (let l = 1; l <= (level > .8 ? 3 : level > .6 ? 2 : 1); l++) {
         const skills = {}; let earned = 0;
         keys[g.id].forEach((k, n) => { const right = Math.max(0, Math.min(5, Math.round(5 * level + (Math.random() * 2 - 1) - (n === 3 ? 1 : 0)))); skills[k] = [right, 5]; earned += right; });
         await Store.call('submitScore', { game: g.id, level: l, earned, possible: 20, skills, tune: g.id === 'compose' ? '13053210' : undefined });
@@ -129,20 +129,24 @@ async function sampleClass() {
   } catch (e) { say(e.message); }
 }
 
-const RANKS = [[0, 'Sand Cadet'], [3000, 'Dune Scout'], [10000, 'Range Ranger'], [20000, 'Rocket Pilot'], [32000, 'Mission Maestro'], [50000, 'Range Legend']];
+const RANKS = [[0, 'Sand Cadet'], [3000, 'Dune Scout'], [10000, 'Range Ranger'], [20000, 'Rocket Pilot'], [32000, 'Mission Maestro'], [50000, 'Range Legend'], [90000, 'Star Conductor']];
 const rank = total => RANKS.filter(([need]) => total >= need).pop()[1];
 
-let hubTab = null;
+let hubTab = null, viewGrade = null;
+// The arcade shows the levels made for one grade. Levels 1 to 3 are grade 3, and after that the level is the grade.
+const levelsFor = (g, grade) => g.levels.map((l, i) => [l, i + 1]).filter(([, n]) => grade === 3 ? n <= 3 : n === grade);
 function hub() {
+  viewGrade ||= me.grade || 3; // the class grade, until the student looks at another one
   // Open the section where this student has the most points.
   hubTab ||= EarCourse.points(me.best) > me.total / 2 ? 'ears' : 'course';
   const art = { ...LEVEL_ART, composers: ComposersGame.art() };
   const next = RANKS.find(([need]) => need > me.total);
   show(h('div', {}, h('div', { class: 'hello' }, face(me.avatar), h('div', {}, h('h2', {}, me.role === 'guest' ? 'Welcome, guest' : `${rank(me.total)} ${me.name}`),
     h('p', {}, me.role === 'guest' ? 'You are a guest, so your scores will not be saved.' : `${me.total.toLocaleString()} points${next ? `. ${(next[0] - me.total).toLocaleString()} more to become a ${next[1]}.` : '. Top rank!'}`))),
-  h('div', { class: 'tabs hubtabs' }, [['course', '3rd grade course'], ['ears', 'Ear training, grades 4 to 8'], ['games', 'Arcade']].map(([id, text]) => h('button', { 'aria-pressed': String(hubTab === id), onclick: () => { hubTab = id; hub(); } }, text))),
-  hubTab === 'course' ? Course.map() : hubTab === 'ears' ? EarCourse.map() : h('div', { class: 'missions' }, ARCADE.map(g => h('section', { class: 'panel mission' }, h('div', { class: 'pic', html: art[g.id].replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ') }),
-    h('div', { class: 'in' }, h('h3', {}, g.title), h('p', {}, g.blurb), h('div', { class: 'levels' }, g.levels.map((l, i) => h('button', { onclick: () => briefing(g, i + 1) }, h('span', {}, `${i + 1}. ${l.title}`), stars(me.best[`${g.id}-${i + 1}`])))))))),
+  h('div', { class: 'tabs hubtabs' }, [['course', 'Music course'], ['ears', 'Ear training'], ['games', 'Arcade']].map(([id, text]) => h('button', { 'aria-pressed': String(hubTab === id), onclick: () => { hubTab = id; hub(); } }, text))),
+  hubTab !== 'ears' && h('div', { class: 'tabs hubtabs', role: 'group', 'aria-label': 'Grade' }, Course.GRADES.map(g => h('button', { 'aria-pressed': String(viewGrade === g), onclick: () => { viewGrade = g; hub(); } }, `Grade ${g}`))),
+  hubTab === 'course' ? Course.of(viewGrade).map() : hubTab === 'ears' ? EarCourse.map() : h('div', { class: 'missions' }, ARCADE.filter(g => levelsFor(g, viewGrade).length).map(g => h('section', { class: 'panel mission' }, h('div', { class: 'pic', html: art[g.id].replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ') }),
+    h('div', { class: 'in' }, h('h3', {}, g.title), h('p', {}, g.blurb), h('div', { class: 'levels' }, levelsFor(g, viewGrade).map(([l, n]) => h('button', { onclick: () => briefing(g, n) }, h('span', {}, l.title), stars(me.best[`${g.id}-${n}`])))))))),
   me.role === 'student' && h('div', { class: 'lower' }, board(), account())));
 }
 

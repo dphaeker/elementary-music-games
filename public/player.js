@@ -17,7 +17,7 @@ function workPlayer() {
     length = Math.max(...work.notes.map(n => n[1] + n[2]));
     melody = work.notes.filter(n => n[3] === 0);
     title.textContent = mystery ? 'Listen' : work.title;
-    detail.textContent = mystery ? 'Press Play as many times as you like.' : `${PEOPLE[work.composer].name}. ${work.detail}`;
+    detail.textContent = mystery ? 'Press Play as many times as you like.' : `${work.by || PEOPLE[work.composer].name}. ${work.detail}`;
     parts.replaceChildren(...(mystery || work.parts.length < 2 ? [] : work.parts.map((p, i) => h('span', {}, h('i', { style: `background:${PART_COLORS[i]}` }), p))));
     const pitches = work.notes.map(n => n[0]), low = Math.min(...pitches), high = Math.max(...pitches);
     const rowHeight = Math.min(8, (height - 16) / (high - low + 1)), top = (height - rowHeight * (high - low + 1)) / 2;

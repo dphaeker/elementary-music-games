@@ -1,4 +1,4 @@
-// Ear training for grades 4 to 8: seven listening games. Level 1 is grade 4 and level 5 is grade 8.
+// Ear training for grades 3 to 8: seven listening games. Level 1 is grade 3 and level 6 is grade 8.
 // Notes are MIDI numbers (60 is middle C). A phrase is a list of [notes, start, length, volume] in seconds.
 const EarGames = (() => {
   const ROUNDS = 10;
@@ -12,21 +12,23 @@ const EarGames = (() => {
   const offer = (pool, right, count = 4) => { const chosen = shuffle(pool.filter(k => k !== right)).slice(0, count - 1).concat([right]); return pool.filter(k => chosen.includes(k)); };
   const listen = (phrase, slow = stretch(phrase, 1.7), slowText = 'Slower') => h('div', { class: 'row' }, h('button', { onclick: () => play(phrase) }, 'Play it again'), h('button', { onclick: () => play(slow) }, slowText));
 
-  // Every game is described by brief(level) and rounds(level). A round holds
+  // Every game is described by `first` (grade 3) and by lists and functions for steps 1 to 5 (grades 4 to 8).
+  // first: { title, prompt, hint, brief: { text, examples, tip }, rounds() }. A round holds
   // { skill, phrase, slow?, options: [{ text | html, phrase }], answer, explain }.
-  function make({ id, title, blurb, prompts, hints, briefs, rounds, skillName, levels, slowText, rows }) {
+  function make({ id, title, blurb, prompts, hints, briefs, rounds: later, skillName, levels, slowText, rows, first }) {
+    const rounds = level => level === 1 ? first.rounds() : later(level - 1);
     const questions = level => rounds(level).map(r => ({
-      skill: r.skill, prompt: r.prompt || prompts[level - 1], tool: listen(r.phrase, r.slow, slowText), autoplay: () => play(r.phrase), rows, hint: r.hint || hints[level - 1],
+      skill: r.skill, prompt: r.prompt || (level === 1 ? first.prompt : prompts[level - 2]), tool: listen(r.phrase, r.slow, slowText), autoplay: () => play(r.phrase), rows, hint: r.hint || (level === 1 ? first.hint : hints[level - 2]),
       choices: r.options.map(o => ({ text: o.text, html: o.html, play: o.phrase && (() => play(o.phrase)) })), answer: r.answer, explain: r.explain,
     }));
     const brief = level => {
-      const { text, examples, tip } = briefs(level);
+      const { text, examples, tip } = level === 1 ? first.brief : briefs(level - 1);
       return h('div', { class: 'stack' }, h('p', {}, text),
         h('div', { class: 'cards' }, examples.map(([name, phrase, note, html, buttons]) => h('div', { class: 'figure stack tight' }, h('h3', {}, name), html && h('div', { class: 'example', html }), note && h('p', { class: 'small' }, note), h('div', { class: 'works' }, (buttons || [['Hear it', phrase]]).map(([label, sound]) => h('button', { onclick: () => play(sound) }, label)))))),
         h('p', {}, h('b', {}, 'Listening tip: '), tip),
         h('p', {}, `Next you will hear 10 questions. Play each one as often as you like, or press ${slowText || 'Slower'} for more help. A hint is there if you get stuck.`));
     };
-    return { id, title, blurb, hidden: true, ear: true, levels: levels.map(t => ({ title: t })), brief, questions, rounds, skillName, start: (level, mission) => runQuiz(questions(level), mission) };
+    return { id, title, blurb, hidden: true, ear: true, levels: [first.title, ...levels].map(t => ({ title: t })), brief, questions, rounds, skillName, start: (level, mission) => runQuiz(questions(level), mission) };
   }
   const named = (names, prefix) => key => key.startsWith(prefix) && Object.hasOwn(names, key.slice(prefix.length)) ? names[key.slice(prefix.length)] : null;
 
@@ -55,8 +57,8 @@ const EarGames = (() => {
   const songsFor = (level, kind) => SONGS.filter(s => (level > 3 || s.way === 'up') && s.interval === kind);
   const moveOf = s => Object.keys(MOVES).find(k => MOVES[k][1].includes(Math.abs(s.to - s.from)));
 
-  function songRounds(level) {
-    const pool = INTERVAL_POOLS[level - 1], used = new Set();
+  function songRounds(level, pool = INTERVAL_POOLS[level - 1]) {
+    const used = new Set();
     const fresh = list => { const s = pick(list.filter(x => !used.has(x)).length ? list.filter(x => !used.has(x)) : list); used.add(s); return s; };
     if (level === 1) { // half songs, half plain notes. A song that repeats its first note starts with "the same".
       const starts = SONGS.map(s => { const [a, b] = s.notes.map(n => n[0]); return { ...s, from: a, to: b, at: 0 }; }).filter(s => !s.pair && s.to !== null && moveOf(s));
@@ -84,7 +86,10 @@ const EarGames = (() => {
       return { skill, kind, phrase, slow: way === 'together' ? pair(low, size, 'up') : undefined, answer: keys.indexOf(kind), explain: `This was ${withA(name)}. Think of ${like.title}.`, options: keys.map(k => ({ text: intervalName(k), phrase: k === kind ? phrase : pair(low, INTERVALS[k][0], way) })) };
     });
   }
+  const starter = title => { const s = SONGS.find(x => x.title === title); return [`${cap(title)}`, songSound({ ...s, at: 0, from: s.notes[0][0], to: s.notes[1][0] })]; };
   const intervals = make({
+    first: { title: 'Same, step or leap', prompt: 'How does the music move?', hint: 'Sing the two notes. A step feels like walking. A leap feels like jumping.', rounds: () => songRounds(1, ['same', 'step', 'leap']),
+      brief: { text: 'Songs you know can start on the same note, or with a step or a leap. Listen to the first two notes.', tip: 'Move your hand up and down as you listen.', examples: [['The same', null, 'The note repeats.', null, [starter('"Twinkle, Twinkle, Little Star"')]], ['Step', null, 'A move to the very next note.', null, [starter('"Frère Jacques"')]], ['Leap', null, 'A big jump.', null, [starter('the NBC chimes')]]] } },
     id: 'intervals', title: 'Interval Rangers', blurb: 'What does that song start with?',
     levels: ['Same, step, skip or leap', 'Four song starters', 'Songs of the major scale', 'Songs that go up and down', 'A song for every interval'],
     prompts: ['How does the music move?', ...Array(4).fill('Which interval is it?')],
@@ -107,7 +112,11 @@ const EarGames = (() => {
   const CHORD_POOLS = [['major', 'minor'], ['major', 'minor'], ['major', 'minor', 'dim'], ['major', 'minor', 'dim', 'aug'], Object.keys(CHORDS)];
   const broken = notes => [...line(notes, 0.5), block(notes, notes.length * 0.5 + 0.1)];
   const chordNotes = (root, k) => CHORDS[k][0].map(n => root + n);
+  const oneOrMany = (root, kind) => [block(kind === 'one' ? [root] : chordNotes(root, 'major'), 0, 1.6)];
   const chords = make({
+    first: { title: 'One note or a chord', prompt: 'Do you hear one note or a chord?', hint: 'Can you hum every note you hear with one voice? Then it is one note.',
+      brief: { text: 'A chord is three or more notes that sound together. Can you hear the difference?', tip: 'One note sounds thin and clear. A chord sounds full.', examples: [['One note', oneOrMany(60, 'one'), 'Just one sound.'], ['A chord', oneOrMany(60, 'chord'), 'Three notes at once.']] },
+      rounds: () => deal(['one', 'chord']).map(kind => { const root = between(55, 67); return { skill: `chord-${kind}`, kind, phrase: oneOrMany(root, kind), slow: kind === 'one' ? line([root], 1.2) : broken(chordNotes(root, 'major')), answer: kind === 'one' ? 0 : 1, explain: kind === 'one' ? 'That was one note.' : 'That was a chord with three notes.', options: ['one', 'chord'].map(k => ({ text: k === 'one' ? 'One note' : 'A chord', phrase: oneOrMany(root, k) })) }; }) },
     id: 'chords', title: 'Chord Control', blurb: 'Hear the color of a chord.', slowText: 'One note at a time',
     levels: ['Major or minor, note by note', 'Major or minor, all at once', 'Add diminished chords', 'Add augmented chords', 'Add dominant 7th chords'],
     prompts: Array(5).fill('What kind of chord is it?'),
@@ -121,7 +130,7 @@ const EarGames = (() => {
       const root = between(55, 65), sound = k => level === 1 ? broken(chordNotes(root, k)) : [block(chordNotes(root, k), 0, 1.8)], keys = CHORD_POOLS[level - 1];
       return { skill: `chord-${kind}`, kind, phrase: sound(kind), slow: stretch(broken(chordNotes(root, kind)), 1.3), answer: keys.indexOf(kind), explain: `It was ${CHORDS[kind][1].toLowerCase()}. ${CHORDS[kind][2]}`, options: keys.map(k => ({ text: CHORDS[k][1], phrase: broken(chordNotes(root, k)) })) };
     }),
-    skillName: named(Object.fromEntries(Object.entries(CHORDS).map(([k, c]) => [k, `Hearing ${c[1].toLowerCase()} chords`])), 'chord-'),
+    skillName: named({ one: 'Hearing one note', chord: 'Hearing chords', ...Object.fromEntries(Object.entries(CHORDS).map(([k, c]) => [k, `Hearing ${c[1].toLowerCase()} chords`])) }, 'chord-'),
   });
 
   // Changes one or two notes of a pattern (a list of scale places) to make wrong answers that are close but different.
@@ -147,11 +156,22 @@ const EarGames = (() => {
   // ---- Do Re Mi Relay: where a note sits in the key ----
   const MAJOR = [0, 2, 4, 5, 7, 9, 11, 12], MINOR = [0, 2, 3, 5, 7, 8, 10, 12];
   const DO = ['do', 're', 'mi', 'fa', 'so', 'la', 'ti', 'high do'], LA = ['la', 'ti', 'do', 're', 'mi', 'fa', 'so', 'high la'];
-  const SOLFA = [{ pool: [0, 2, 4] }, { pool: [0, 1, 2, 3, 4] }, { pool: [0, 1, 2, 3, 4, 5, 6, 7] }, { length: 3, high: 5, reach: 2 }, { length: 4, high: 7, reach: 3, minor: true }];
+  const SOLFA = [{ pool: [0, 2, 4] }, { pool: [0, 1, 2, 3, 4] }, { pool: [0, 1, 2, 3, 4, 5, 6, 7] }, { length: 3, high: 5, reach: 2 }, { length: 4, high: 7, reach: 3, minor: true }, { pool: [0, 4] }]; // the last one is grade 3
   const homeKey = (key, scale) => [...line([key, key + scale[2], key + scale[4], key + scale[2], key], 0.28)]; // sets the key first
   const solfaSound = (key, places, minor) => { const scale = minor ? MINOR : MAJOR; return [...homeKey(key, scale), ...line(places.map(p => key + scale[p]), 0.65, 2)]; };
   const solfaText = (places, minor) => places.map(p => (minor ? LA : DO)[p]).join('  ');
+  function solfaRounds(level) {
+    const { pool, length, high, reach, minor } = SOLFA[level - 1];
+    return (pool ? deal(pool).map(p => [p]) : Array.from({ length: ROUNDS }, () => walk(length, high, reach))).map(places => {
+      const key = between(57, 63), all = pool ? offer(pool, places[0]).map(p => [p]) : shuffle([places, ...lookalikes(places, high, level === 4 ? 2 : 1)]);
+      const answer = all.findIndex(p => p.join() === places.join());
+      return { skill: pool ? `solfa-${DO[places[0]].replace(' ', '-')}` : minor ? 'solfa-minor' : 'solfa-pattern', places, phrase: solfaSound(key, places, minor), answer, explain: `It was ${solfaText(places, minor)}.`, options: all.map(p => ({ text: solfaText(p, minor), phrase: solfaSound(key, p, minor) })) };
+    });
+  }
+
   const solfa = make({
+    first: { title: 'Do and so', prompt: 'First you hear home. Is the next note do or so?', hint: 'Do is home and sounds finished. So is higher and sounds open.', rounds: () => solfaRounds(6),
+      brief: { text: 'Singers name the notes of a scale do, re, mi, fa, so, la, ti. Start with two of them. Do is the home note and so is five notes higher.', tip: 'Sing do softly while you listen. Does the new note match?', examples: [['do', solfaSound(60, [0]), 'Home'], ['so', solfaSound(60, [4]), 'Five notes higher']] } },
     id: 'solfa', title: 'Do Re Mi Relay', blurb: 'Find each note by where it sits in the scale.',
     levels: ['Do, mi and so', 'Do to so', 'The whole scale', 'Three-note patterns', 'Four-note patterns in minor'],
     prompts: ['First you hear home. Which note comes next?', 'First you hear home. Which note comes next?', 'First you hear home. Which note comes next?', 'First you hear home. Which pattern comes next?', 'First you hear home in minor. Which pattern comes next?'],
@@ -163,21 +183,14 @@ const EarGames = (() => {
           : [...(level === 3 ? [['The scale', line(MAJOR.map(n => 60 + n), 0.4), 'Sing along from do to high do.']] : []), ...SOLFA[level - 1].pool.map(p => [DO[p], solfaSound(60, [p]), ''])],
       tip: 'Sing along out loud if you can. Your voice helps your ears.',
     }),
-    rounds: level => {
-      const { pool, length, high, reach, minor } = SOLFA[level - 1];
-      return (pool ? deal(pool).map(p => [p]) : Array.from({ length: ROUNDS }, () => walk(length, high, reach))).map(places => {
-        const key = between(57, 63), all = pool ? offer(pool, places[0]).map(p => [p]) : shuffle([places, ...lookalikes(places, high, level === 4 ? 2 : 1)]);
-        const answer = all.findIndex(p => p.join() === places.join());
-        return { skill: pool ? `solfa-${DO[places[0]].replace(' ', '-')}` : minor ? 'solfa-minor' : 'solfa-pattern', places, phrase: solfaSound(key, places, minor), answer, explain: `It was ${solfaText(places, minor)}.`, options: all.map(p => ({ text: solfaText(p, minor), phrase: solfaSound(key, p, minor) })) };
-      });
-    },
+    rounds: solfaRounds,
     skillName: named({ ...Object.fromEntries(DO.map(d => [d.replace(' ', '-'), `Hearing ${d}`])), pattern: 'Do re mi patterns', minor: 'Patterns in minor' }, 'solfa-'),
   });
 
   // ---- Rhythm Detective: match what you hear to written rhythm ----
   // Each cell is a group of note lengths in beats. rest: a silence.
   const CELLS = { q: [1], ee: [0.5, 0.5], h: [2], dh: [3], r: [1], ssss: [0.25, 0.25, 0.25, 0.25], ess: [0.5, 0.25, 0.25], sse: [0.25, 0.25, 0.5], dqe: [1.5, 0.5], eqe: [0.5, 1, 0.5], trip: [1 / 3, 1 / 3, 1 / 3], des: [0.75, 0.25] };
-  const RHYTHMS = [{ cells: ['q', 'ee', 'q', 'ee', 'r', 'h'] }, { cells: ['q', 'ee', 'r', 'h', 'dh', 'ssss'], focus: ['ssss', 'dh'] }, { cells: ['q', 'ee', 'r', 'ssss', 'ess', 'sse'], focus: ['ess', 'sse'] }, { cells: ['q', 'ee', 'r', 'dqe', 'eqe', 'ess'], focus: ['dqe', 'eqe'] }, { cells: ['q', 'ee', 'r', 'eqe', 'trip', 'des', 'ess'], focus: ['trip', 'des'] }];
+  const RHYTHMS = [{ cells: ['q', 'ee', 'q', 'ee', 'r', 'h'] }, { cells: ['q', 'ee', 'r', 'h', 'dh', 'ssss'], focus: ['ssss', 'dh'] }, { cells: ['q', 'ee', 'r', 'ssss', 'ess', 'sse'], focus: ['ess', 'sse'] }, { cells: ['q', 'ee', 'r', 'dqe', 'eqe', 'ess'], focus: ['dqe', 'eqe'] }, { cells: ['q', 'ee', 'r', 'eqe', 'trip', 'des', 'ess'], focus: ['trip', 'des'] }, { cells: ['q', 'ee'], musts: ['q', 'ee'], wrong: 1 }]; // the last one is grade 3
   const sum = list => list.reduce((a, b) => a + b, 0);
   const CELL_NAMES = { h: 'Half notes', ee: 'Pairs of eighth notes', q: 'Quarter notes', r: 'Quarter rests', dh: 'Dotted half notes', ssss: 'Four sixteenth notes', ess: 'An eighth and two sixteenths', sse: 'Two sixteenths and an eighth', dqe: 'Dotted quarter and eighth', eqe: 'Syncopation', trip: 'Triplets', des: 'Dotted eighth and sixteenth' };
   function spread(cells) { // [{ at, length, rest, cell }]
@@ -187,24 +200,13 @@ const EarGames = (() => {
   const onsets = cells => spread(cells).filter(n => !n.rest).map(n => n.at.toFixed(2));
   // Beats sit farther apart than the notes inside them, so each beat reads as a group.
   function rhythmPicture(cells, beats = 4) {
-    const S = 11, Y = 66, x = at => 18 + Math.floor(at) * 104 + (at % 1) * 84, head = 1.18 * S, stemX = at => x(at) + head - S * 0.13, top = Y - S * 3.5, notes = spread(cells), ink = Notation.INK;
-    const bar = (a, b, row) => `<rect x="${a}" y="${top + row * S * 0.75}" width="${b - a}" height="${S * 0.5}" fill="${ink}"/>`;
-    const dot = at => `<circle cx="${x(at) + S * 1.75}" cy="${Y - S * 0.5}" r="${S * 0.22}" fill="${ink}"/>`;
+    const S = 11, Y = 66, x = at => 18 + Math.floor(at) * 104 + (at % 1) * 84, ink = Notation.INK, notes = spread(cells);
     let out = '';
-    for (const n of notes) {
-      const beamed = sum(CELLS[n.cell]) === 1 && CELLS[n.cell].length > 1;
-      const type = n.rest ? 'quarter-rest' : beamed || n.length === 1 || n.length === 1.5 ? 'quarter' : { 2: 'half', 3: 'dotted-half', 0.5: 'eighth' }[n.length];
-      out += Notation.symbol(type, x(n.at), n.rest ? Y - S : Y, S);
-      if (n.length === 1.5 || n.length === 0.75) out += dot(n.at);
-      if (beamed && n.i === 0) {
-        const group = notes.filter(m => m.c === n.c), last = group.at(-1), S13 = S * 0.13;
-        out += bar(stemX(n.at), stemX(last.at) + S13, 0);
-        const short = group.filter(m => m.length === 0.25);
-        if (short.length > 1) out += bar(stemX(short[0].at), stemX(short.at(-1).at) + S13, 1);
-        else if (short.length) out += bar(stemX(short[0].at) - S, stemX(short[0].at) + S13, 1);
-        if (n.cell === 'trip') out += `<text x="${(stemX(n.at) + stemX(last.at)) / 2}" y="${top - 5}" text-anchor="middle" font-family="Atkinson,sans-serif" font-weight="700" font-size="15" fill="${ink}">3</text>`;
-      }
-    }
+    cells.forEach((cell, c) => {
+      const mine = notes.filter(n => n.c === c);
+      if (sum(CELLS[cell]) === 1 && mine.length > 1) out += Notation.group(mine, x, Y, S);
+      else for (const n of mine) out += Notation.symbol(n.rest ? 'quarter-rest' : { 0.5: 'eighth', 1: 'quarter', 1.5: 'dotted-quarter', 2: 'half', 3: 'dotted-half' }[n.length], x(n.at), n.rest ? Y - S : Y, S);
+    });
     return svg(18 + beats * 104, 82, out + `<path d="M${14 + beats * 104} 24v46" stroke="${ink}" stroke-width="2"/>`, `Rhythm: ${cells.map(c => CELL_NAMES[c].toLowerCase()).join(', ')}`);
   }
   function rhythmSound(cells, countIn = 4) {
@@ -219,7 +221,26 @@ const EarGames = (() => {
       if (sum(list.flatMap(c => CELLS[c])) === 4 && mixed[0] !== 'r' && onsets(mixed).length > 1 && new Set(mixed).size > 1) return mixed;
     }
   }
+  function rhythmRounds(level) {
+    const spec = RHYTHMS[level - 1], musts = deal(spec.focus ? [...spec.focus, ...spec.focus, 'ee'] : spec.musts || ['ee', 'h', 'r', 'q']);
+    return musts.map(must => {
+      const cells = makeRhythm(spec, must), sound = onsets(cells), seen = new Set([sound.join()]), found = [];
+      // Wrong answers must start their notes at different times, or they would sound alike.
+      for (let i = 0; i < 400 && found.length < 24; i++) {
+        const other = makeRhythm(spec, i % 2 ? must : undefined), o = onsets(other);
+        if (seen.has(o.join())) continue;
+        seen.add(o.join()); found.push([other, o.filter(t => !sound.includes(t)).length + sound.filter(t => !o.includes(t)).length]);
+      }
+      found.sort((a, b) => a[1] - b[1]);
+      const wrong = shuffle(level < 3 ? found.slice(-Math.max(3, Math.ceil(found.length * 0.7))) : found.slice(0, 8)).slice(0, spec.wrong || (level === 1 ? 2 : 3)).map(f => f[0]);
+      const all = shuffle([cells, ...wrong]);
+      return { skill: `rhythm-${must}`, cells, phrase: rhythmSound(cells), answer: all.indexOf(cells), explain: `It has ${sound.length} sounds in 4 beats.`, options: all.map(c => ({ cells: c, html: rhythmPicture(c), phrase: rhythmSound(c) })) };
+    });
+  }
+
   const dictation = make({
+    first: { title: 'Quarters and eighths', prompt: 'You hear 4 clicks, then the rhythm. Which one is it?', hint: 'Tap the clicks with your foot. Which beats have two sounds?', rounds: () => rhythmRounds(6),
+      brief: { text: 'Four clicks set the beat. Then the rhythm plays while the clicks keep going. A beat can have one sound (a quarter note) or two sounds (a pair of eighth notes).', tip: 'Say "ta" for one sound and "ti-ti" for two.', examples: [['Quarter notes', ['q', 'q', 'q', 'q']], ['Pairs of eighth notes', ['q', 'ee', 'q', 'ee']]].map(([t, c]) => [t, rhythmSound(c), '', rhythmPicture(c)]) } },
     id: 'dictation', title: 'Rhythm Detective', blurb: 'Hear a rhythm and find it on the page.', rows: true,
     levels: ['Quarters, eighths and rests', 'Sixteenths and long notes', 'Eighth and sixteenth mixes', 'Dots and syncopation', 'Triplets and dotted eighths'],
     prompts: Array(5).fill('You hear 4 clicks, then the rhythm. Which one is it?'),
@@ -229,35 +250,31 @@ const EarGames = (() => {
       examples: [...new Set(RHYTHMS[level - 1].focus || RHYTHMS[0].cells)].map(c => { const filler = 4 - sum(CELLS[c]), cells = [c, ...Array(filler).fill('q')]; return [CELL_NAMES[c], rhythmSound(cells), '', rhythmPicture(cells)]; }),
       tip: 'Tap your foot with the clicks and clap the rhythm back before you choose.',
     }),
-    rounds: level => {
-      const spec = RHYTHMS[level - 1], musts = deal(spec.focus ? [...spec.focus, ...spec.focus, 'ee'] : ['ee', 'h', 'r', 'q']);
-      return musts.map(must => {
-        const cells = makeRhythm(spec, must), sound = onsets(cells), seen = new Set([sound.join()]), found = [];
-        // Wrong answers must start their notes at different times, or they would sound alike.
-        for (let i = 0; i < 400 && found.length < 24; i++) {
-          const other = makeRhythm(spec, i % 2 ? must : undefined), o = onsets(other);
-          if (seen.has(o.join())) continue;
-          seen.add(o.join()); found.push([other, o.filter(t => !sound.includes(t)).length + sound.filter(t => !o.includes(t)).length]);
-        }
-        found.sort((a, b) => a[1] - b[1]);
-        const wrong = shuffle(level < 3 ? found.slice(-Math.max(3, Math.ceil(found.length * 0.7))) : found.slice(0, 8)).slice(0, level === 1 ? 2 : 3).map(f => f[0]);
-        const all = shuffle([cells, ...wrong]);
-        return { skill: `rhythm-${must}`, cells, phrase: rhythmSound(cells), answer: all.indexOf(cells), explain: `It has ${sound.length} sounds in 4 beats.`, options: all.map(c => ({ cells: c, html: rhythmPicture(c), phrase: rhythmSound(c) })) };
-      });
-    },
+    rounds: rhythmRounds,
     skillName: named(Object.fromEntries(Object.entries(CELL_NAMES).map(([k, n]) => [k, `By ear: ${n.toLowerCase()}`])), 'rhythm-'),
   });
 
   // ---- Melody Match: match a tune to the staff ----
   const C_NOTES = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5'], C_MIDI = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76];
   const A_NOTES = ['A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'], A_MIDI = [57, 59, 60, 62, 64, 65, 68, 69, 71, 72]; // G is sharp in A harmonic minor
-  const MELODIES = [{ length: 3, high: 4, reach: 1, changes: 2 }, { length: 4, high: 5, reach: 2, changes: 2 }, { length: 5, high: 7, reach: 2, changes: 2 }, { length: 6, high: 9, reach: 3, changes: 1 }, { length: 6, high: 9, reach: 3, changes: 1, minor: true }];
+  const MELODIES = [{ length: 3, high: 4, reach: 1, changes: 2 }, { length: 4, high: 5, reach: 2, changes: 2 }, { length: 5, high: 7, reach: 2, changes: 2 }, { length: 6, high: 9, reach: 3, changes: 1 }, { length: 6, high: 9, reach: 3, changes: 1, minor: true }, { length: 3, high: 4, reach: 1, changes: 2, wrong: 1, skill: 4 }]; // the last one is grade 3
   const tuneSound = (places, minor) => line(places.map(p => (minor ? A_MIDI : C_MIDI)[p]), 0.55);
   function tunePicture(places, minor) {
     const names = minor ? A_NOTES : C_NOTES, gap = 48;
-    return Notation.staff('treble', places.map((p, i) => ({ name: names[p], sharp: minor && p === 6, x: 92 + i * gap })), { width: 100 + places.length * gap, height: 150, space: 14 }).html;
+    return Notation.staff('treble', places.map((p, i) => ({ name: names[p], mark: minor && p === 6 ? 'sharp' : undefined, x: 92 + i * gap })), { width: 100 + places.length * gap, height: 150, space: 14 }).html;
   }
+  function melodyRounds(level) {
+    const { length, high, reach, changes, minor, wrong, skill } = MELODIES[level - 1], picture = p => ({ places: p, html: tunePicture(p, minor), phrase: tuneSound(p, minor) });
+    return Array.from({ length: ROUNDS }, () => {
+      const places = walk(length, high, reach), all = shuffle([places, ...lookalikes(places, high, changes, wrong || (level === 1 ? 2 : 3))]);
+      const names = places.map(p => (minor ? A_NOTES : C_NOTES)[p][0] + (minor && p === 6 ? ' sharp' : ''));
+      return { skill: `melody-${skill || level + 3}`, places, phrase: tuneSound(places, minor), answer: all.indexOf(places), explain: `The notes were ${names.join(', ')}.`, options: all.map(picture) };
+    });
+  }
+
   const melody = make({
+    first: { title: 'Which way does it go?', prompt: 'Which music matches the tune?', hint: 'Does it go up first or down first?', rounds: () => melodyRounds(6),
+      brief: { text: 'Notes that climb the staff sound higher. Listen to three notes and choose between two pictures.', tip: 'Trace the notes in the air with your finger.', examples: [['Going up', [0, 1, 2]], ['Going down', [4, 3, 2]]].map(([t, p]) => [t, tuneSound(p), '', tunePicture(p)]) } },
     id: 'melody', title: 'Melody Match', blurb: 'Hear a tune and find it on the staff.', rows: true,
     levels: ['Three notes, all steps', 'Four notes, steps and skips', 'Five notes', 'Six notes with leaps', 'Six notes in a minor key'],
     prompts: Array(5).fill('Which music matches the tune?'),
@@ -267,14 +284,7 @@ const EarGames = (() => {
       return { text: ['Notes that climb the staff sound higher. Listen to three notes and follow their path.', 'Now the tune can skip over a note.', 'Longer tunes are easier if you hear them as one shape.', 'These tunes leap, and the wrong answers are off by just one note.', 'These tunes are in A minor. The seventh note, G, has a sharp.'][level - 1],
         examples: shapes.map((s, i) => [`Example ${i + 1}`, tuneSound(s, minor), '', tunePicture(s, minor)]), tip: 'Hum the whole tune once before you look at the answers.' };
     },
-    rounds: level => {
-      const { length, high, reach, changes, minor } = MELODIES[level - 1], picture = p => ({ places: p, html: tunePicture(p, minor), phrase: tuneSound(p, minor) });
-      return Array.from({ length: ROUNDS }, () => {
-        const places = walk(length, high, reach), all = shuffle([places, ...lookalikes(places, high, changes, level === 1 ? 2 : 3)]);
-        const names = places.map(p => (minor ? A_NOTES : C_NOTES)[p][0] + (minor && p === 6 ? ' sharp' : ''));
-        return { skill: `melody-${level + 3}`, places, phrase: tuneSound(places, minor), answer: all.indexOf(places), explain: `The notes were ${names.join(', ')}.`, options: all.map(picture) };
-      });
-    },
+    rounds: melodyRounds,
     skillName: named({ 4: 'Tunes with three notes', 5: 'Tunes with four notes', 6: 'Tunes with five notes', 7: 'Tunes with leaps', 8: 'Tunes in minor' }, 'melody-'),
   });
 
@@ -289,7 +299,11 @@ const EarGames = (() => {
   const scaleSound = (key, k) => { const up = SCALES[k][0].map(n => key + n); return [[[key - 12], 0, 0.36 * (up.length * 2 - 1), 0.12], ...line([...up, ...up.slice(0, -1).reverse()], 0.36)]; };
   const OPENINGS = [[0, 4, 7, 5, 4], [7, 5, 4, 2, 4], [0, 2, 4, 7, 4], [4, 5, 7, 9, 7, 5, 4], [0, 4, 2, 5, 4]];
   const homeTune = (key, opening, kind) => { const notes = [...opening, ...(kind === 'home' ? [2, 0] : [5, 2])].map(n => key + n), tune = line(notes, 0.42); tune.at(-1)[2] = 1.1; return tune; };
+  const climb = (key, kind) => line(MAJOR.slice(0, kind === 'home' ? 8 : 7).map(n => key + n), 0.4);
   const scales = make({
+    first: { title: 'Did the scale finish?', prompt: 'Did the scale finish?', hint: 'Sing one more note. If the music wants it, the scale is not finished.',
+      brief: { text: 'A scale is a ladder of notes. It sounds finished when it lands on the home note at the top.', tip: 'Climb with your hand as you listen. Do you reach the top step?', examples: [['It came home', climb(60, 'home'), 'It lands on the top note.'], ['It is not finished', climb(60, 'away'), 'It stops one step too soon.']] },
+      rounds: () => deal(['home', 'away']).map(kind => { const key = between(57, 64); return { skill: `scale-${kind}`, kind, phrase: climb(key, kind), answer: kind === 'home' ? 0 : 1, explain: kind === 'home' ? 'It landed on the home note.' : 'It stopped just before the home note.', options: ['home', 'away'].map(k => ({ text: HOME[k], phrase: climb(key, k) })) }; }) },
     id: 'scales', title: 'Scale Station', blurb: 'Find the home note and name the scale.',
     levels: ['Listen for home', 'Major or minor scale', 'Add the pentatonic scale', 'Two kinds of minor', 'Four modes'],
     prompts: ['Did the tune come home?', 'Which scale is it?', 'Which scale is it?', 'Which scale is it?', 'Which scale is it?'],
@@ -314,6 +328,9 @@ const EarGames = (() => {
   const CHANGE = ['On chord 2', 'On chord 3', 'On chord 4', 'It never changes'], END = { I: 'Home (I)', V: 'Away (V)' };
   const changing = (from, to, spot) => [0, 1, 2, 3].map(i => i > spot ? to : from); // spot 3: never
   const harmony = make({
+    first: { title: 'Same chord or new chord', prompt: 'You hear two chords. Are they the same?', hint: 'Hum the lowest note of the first chord. Does it still fit?',
+      brief: { text: 'Chords support a tune. Sometimes the chord stays and sometimes it changes.', tip: 'Listen to the lowest note. Does it move?', examples: [['The same chord', chordRow(0, ['I', 'I']), 'Nothing changed.'], ['A new chord', chordRow(0, ['I', 'V']), 'The harmony moved.']] },
+      rounds: () => deal(['same', 'new']).map(kind => { const k = between(-3, 4), other = pick(['IV', 'V']), row = x => chordRow(k, ['I', x === 'same' ? 'I' : other]); return { skill: 'trail-change', trail: ['I', kind === 'same' ? 'I' : other], phrase: row(kind), answer: kind === 'same' ? 0 : 1, explain: kind === 'same' ? 'Both chords were the same.' : 'The second chord was new.', options: ['same', 'new'].map(x => ({ text: x === 'same' ? 'The same chord' : 'A new chord', phrase: row(x) })) }; }) },
     id: 'harmony', title: 'Chord Trail', blurb: 'Follow chords as they move away and come home.',
     levels: ['Find the chord change', 'Home or away', 'Trails with I, IV and V', 'Trails with a minor chord', 'Four kinds of endings'],
     prompts: ['You hear four chords. When does the chord change?', 'Where does the last chord land?', 'Which chord trail do you hear?', 'Which chord trail do you hear?', 'Which ending (cadence) do you hear?'],

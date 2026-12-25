@@ -1,7 +1,10 @@
-// The ear training section: one page for each grade from 4 to 8, with seven missions and a mixed workout.
+// The ear training section: one page for each grade from 3 to 8, with seven missions and a mixed workout.
 const EarCourse = (() => {
-  const FIRST = 4; // level 1 of every ear game is grade 4
+  const FIRST = 3; // level 1 of every ear game is grade 3
   const GRADES = [
+    { title: 'First Listening', idea: 'Good listeners notice what is the same and what is different.', can: ['I can hear if music repeats, steps or leaps.', 'I can tell one note from a chord.'],
+      words: [['Same', 'the music did not change'], ['Leap', 'a big jump between notes'], ['Home note', 'the note that feels finished']], warmups: [['ears', 1], ['echo', 1]],
+      offline: 'Sing "Twinkle, Twinkle, Little Star" and move your hand up and down with the tune. Show where it leaps.' },
     { title: 'Listening Basics', idea: 'Notice when music moves, changes and comes home.', can: ['I can tell steps, skips and leaps apart.', 'I can hear when a tune comes home.'],
       words: [['Interval', 'the distance between two notes'], ['Chord', 'three or more notes together'], ['Home note', 'the note that feels finished']], warmups: [['ears', 1], ['ears', 2], ['echo', 1]],
       offline: 'Sing do, mi and so with hand signs. The teacher sings a pattern and the class echoes it.' },
@@ -73,7 +76,7 @@ const EarCourse = (() => {
 
   function guide(back) {
     show(h('section', { class: 'panel stack' }, h('div', { class: 'row spread noprint' }, h('button', { onclick: back }, 'Back to scores'), self === top && h('button', { onclick: () => print() }, 'Print this guide')),
-      h('h2', {}, 'Ear training guide, grades 4 to 8'), h('p', {}, 'Each grade has the same seven games at a harder level, then a 10-question workout. A score of 700 points passes the workout. All grades are open, so a student who needs more practice can start a grade lower and a student who is ready can move ahead.'),
+      h('h2', {}, 'Ear training guide, grades 3 to 8'), h('p', {}, 'Each grade has the same seven games at a harder level, then a 10-question workout. A score of 700 points passes the workout. All grades are open, so a student who needs more practice can start a grade lower and a student who is ready can move ahead.'),
       h('p', {}, 'Students can replay every sound, slow it down and ask for a hint. A hint removes one wrong answer and makes the question worth half. When there are only two answers, the hint is a tip and costs nothing. After a wrong answer they can compare their choice with the right one.'),
       h('p', {}, 'Headphones help a lot. Short sessions of 5 to 10 minutes a few times a week work well for listening practice.'),
       GRADES.map((g, i) => h('div', { class: 'guide' }, h('h3', {}, `${gradeName(i + 1)}: ${g.title}`), h('p', { class: 'soft' }, g.idea), h('p', {}, h('b', {}, 'Goals: '), g.can.join(' ')),

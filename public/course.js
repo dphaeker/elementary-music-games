@@ -1,10 +1,10 @@
-// The 3rd grade course: nine units of lessons, missions and a unit check, then a final.
-// "standards" lists the National Core Arts Standards (2014, General Music, grade 3) each unit connects to.
+// One course for each grade from 3 to 8: nine units of lessons, missions and a unit check, then a final.
+// "standards" lists the National Core Arts Standards (2014, General Music) each unit connects to.
 const Course = (() => {
-  const PASS = 700;
+  const PASS = 700, FINAL = 10; // the final comes after nine units
   // First choice is the right answer; choices are shuffled when shown.
   const q = (prompt, choices, explain) => ({ prompt, choices, explain });
-  const UNITS = [
+  const GRADE_3 = [
     { title: 'Feel the Beat', weeks: '1 to 4', idea: 'Music has a steady beat, and some beats are stronger than others.',
       can: ['I can hear beats in groups of 2, 3 and 4.', 'I can play quarter, half and whole notes in time.'],
       words: [['Beat', 'the steady pulse of the music'], ['Rhythm', 'the pattern of long and short sounds'], ['Measure', 'one group of beats']],
@@ -59,79 +59,85 @@ const Course = (() => {
       concepts: [q('What does a composer do?', ['Makes up new music', 'Sells tickets', 'Fixes pianos', 'Turns the lights on'], 'You are a composer when you write a song.'), q('What should you do while others perform?', ['Listen quietly', 'Talk to a friend', 'Walk around', 'Sing along loudly'], 'Quiet listening shows respect.'), q('When is the best time to clap at a concert?', ['When the piece is over', 'During the quiet part', 'Before it starts to play', 'All the way through'], 'Watch the conductor or players to know when the piece is over.'), q('Your song sounds unfinished. What could you try?', ['End on the home note', 'Stop in the middle', 'Erase the beat', 'Take out all the notes'], 'In our songs the home note is C.'), q('Which song is in ABA form?', ['The first part comes back at the end', 'Every part is new', 'One part plays forever', 'There is no melody'], 'ABA is like bread around a sandwich.'), q('Why do composers change their songs?', ['To make them better', 'To make them longer every time', 'Because rules say so', 'To hide mistakes'], 'Trying, listening and changing is how good songs are made.'), q('What does a good performer do before a concert?', ['Practice', 'Skip warm-ups', 'Forget the words', 'Change the date'], 'Practice builds skill and confidence.'), q('What makes a musical answer sound finished?', ['Ending on the home note', 'Ending on a rest', 'Getting faster', 'Using only one note'], 'The home note feels like landing.')],
       offline: 'Hold a class concert. Each student plays or sings a song they wrote and says what feeling they wanted it to have.', standards: 'MU:Cr1.1.3b, MU:Cr2.1.3a, MU:Cr2.1.3b, MU:Cr3.1.3a, MU:Cr3.2.3a, MU:Pr6.1.3b' },
   ];
-  const FINAL = UNITS.length + 1;
   const game = id => GAMES.find(g => g.id === id);
   const best = (id, level) => me.best[`${id}-${level}`] || 0;
-  const passed = n => best('check', n) >= PASS;
-  const unitsPassed = scores => UNITS.filter((_, i) => (scores[`check-${i + 1}`] || 0) >= PASS).length;
+  const CHECK_ID = grade => grade === 3 ? 'check' : `check${grade}`;
 
-  function unitQuestions(n) {
-    const unit = UNITS[n - 1];
-    const fromGames = unit.sources.flatMap(([id, level, count]) => {
-      // a mix of different skills first, so a check does not ask the same thing twice in a row
-      const list = game(id).questions(level), seen = new Set(), fresh = [], more = [];
-      for (const item of list) { const key = item.prompt + item.explain; (seen.has(key) ? more : fresh).push(item); seen.add(key); }
-      return fresh.concat(more).slice(0, count);
-    });
-    const concepts = shuffle(unit.concepts).slice(0, 10 - fromGames.length).map(c => {
-      const order = shuffle(c.choices.map((_, i) => i));
-      return { skill: `unit-${n}`, prompt: c.prompt, choices: order.map(i => ({ text: c.choices[i] })), answer: order.indexOf(0), explain: c.explain };
-    });
-    return shuffle([...fromGames, ...concepts]);
+  function build(grade, UNITS) {
+    const CHECK = CHECK_ID(grade);
+    const passed = n => best(CHECK, n) >= PASS;
+    const unitsPassed = scores => UNITS.filter((_, i) => (scores[`${CHECK}-${i + 1}`] || 0) >= PASS).length;
+
+    function unitQuestions(n) {
+      const unit = UNITS[n - 1];
+      const fromGames = unit.sources.flatMap(([id, level, count]) => {
+        // a mix of different skills first, so a check does not ask the same thing twice in a row
+        const list = game(id).questions(level), seen = new Set(), fresh = [], more = [];
+        for (const item of list) { const key = item.prompt + item.explain; (seen.has(key) ? more : fresh).push(item); seen.add(key); }
+        return fresh.concat(more).slice(0, count);
+      });
+      const concepts = shuffle(unit.concepts).slice(0, 10 - fromGames.length).map(c => {
+        const order = shuffle(c.choices.map((_, i) => i));
+        return { skill: grade === 3 ? `unit-${n}` : `g${grade}-unit-${n}`, prompt: c.prompt, choices: order.map(i => ({ text: c.choices[i] })), answer: order.indexOf(0), explain: c.explain };
+      });
+      return shuffle([...fromGames, ...concepts]);
+    }
+    const questions = level => level < FINAL ? unitQuestions(level) : shuffle(UNITS.flatMap((_, i) => unitQuestions(i + 1).slice(0, 2)));
+
+    // Checks are scored and reported like any other mission.
+    const check = {
+      id: CHECK, title: `Grade ${grade} Unit Checks`, hidden: true, levels: [...UNITS.map(u => ({ title: u.title })), { title: 'Course final' }], questions,
+      brief: level => h('div', { class: 'stack' }, h('p', {}, level < FINAL ? `Show what you learned in Unit ${level}. There are 10 questions.` : 'The final has 18 questions, two from every unit.'), h('p', {}, 'Score 700 points or more to pass. You can try again as many times as you like, and your best score counts.')),
+      start: (level, mission) => runQuiz(questions(level), mission),
+      verdict: (points, level) => points >= PASS ? (level === FINAL ? `You passed the grade ${grade} course final!` : `You passed Unit ${level}!`) : `You need ${PASS} points to pass. Practice the unit and try again.`,
+      skillName: key => { const m = (grade === 3 ? /^unit-(\d)$/ : new RegExp(`^g${grade}-unit-(\\d)$`)).exec(key); return m && UNITS[m[1] - 1] ? `Ideas from ${UNITS[m[1] - 1].title}` : null; },
+    };
+
+    // The first thing in a unit that still needs work: a mission without a star, then the check.
+    function nextIn(n) {
+      if (n === FINAL) return passed(FINAL) ? null : [CHECK, FINAL];
+      return UNITS[n - 1].missions.find(([id, level]) => best(id, level) < 600) || (passed(n) ? null : [CHECK, n]);
+    }
+    const currentUnit = () => { for (let n = 1; n <= FINAL; n++) if (!passed(n)) return n; return null; };
+    const label = ([id, level]) => id === CHECK ? (level === FINAL ? 'Course final' : 'Unit check') : `${game(id).title}: ${game(id).levels[level - 1].title}`;
+    // Where a mission leads back to, and what comes after it.
+    const trail = n => ({ open: () => unitPage(n), next: () => nextIn(n), label, back: n === FINAL ? 'Back to the course' : `Back to Unit ${n}`, all: 'Course map' });
+    const go = ([id, level], n) => briefing(game(id), level, trail(n));
+
+    function map() {
+      const now = currentUnit(), done = unitsPassed(me.best);
+      const step = now && nextIn(now);
+      return h('div', {},
+        h('section', { class: 'panel nextup' }, h('div', {}, h('h2', {}, now ? (now === FINAL ? 'Ready for the final!' : `Next: Grade ${grade}, Unit ${now}`) : `You finished the grade ${grade} course!`),
+          h('p', {}, now ? `${label(step)}. You have passed ${done} of ${UNITS.length} unit checks.` : `You passed all ${UNITS.length} units and the final. Go back to any unit to raise your score.`)),
+          step && h('button', { class: 'go', onclick: () => go(step, now) }, 'Keep going')),
+        h('ol', { class: 'units' }, UNITS.map((u, i) => {
+          const n = i + 1, stepsDone = u.missions.filter(([id, l]) => best(id, l) >= 600).length;
+          return h('li', {}, h('button', { class: `unit${n === now ? ' now' : ''}${passed(n) ? ' done' : ''}`, onclick: () => unitPage(n) }, h('span', { class: 'num' }, String(n)), h('span', {}, h('b', {}, u.title), h('span', { class: 'small' }, passed(n) ? 'Passed' : `${stepsDone} of ${u.missions.length} missions`)), stars(best(CHECK, n))));
+        }), h('li', {}, h('button', { class: `unit${now === FINAL ? ' now' : ''}${passed(FINAL) ? ' done' : ''}`, onclick: () => go([CHECK, FINAL], FINAL) }, h('span', { class: 'num', html: svg(40, 40, `<g transform="translate(20 27) scale(.16)">${ROCKET}</g>`) }), h('span', {}, h('b', {}, 'Course final'), h('span', { class: 'small' }, passed(FINAL) ? 'Passed' : 'After all nine units')), stars(best(CHECK, FINAL))))));
+    }
+
+    function unitPage(n) {
+      if (n === FINAL) return home();
+      const u = UNITS[n - 1], next = nextIn(n);
+      const step = ([id, level], tag) => h('button', { class: next && next[0] === id && next[1] === level ? 'go' : '', onclick: () => go([id, level], n) }, h('span', {}, label([id, level]), tag && h('span', { class: 'small soft' }, ` ${tag}`)), stars(best(id, level)));
+      show(h('section', { class: 'panel stack game' }, h('h2', {}, `Grade ${grade}, Unit ${n}: ${u.title}`), h('p', { class: 'big-idea' }, u.idea),
+        h('div', { class: 'detail', style: 'margin:0' }, h('div', { class: 'stack tight' }, h('h3', {}, 'You will learn'), u.can.map(t => h('p', {}, t))), h('div', { class: 'stack tight' }, h('h3', {}, 'Words to know'), u.words.map(([w, d]) => h('p', {}, h('b', {}, w), `: ${d}`)))),
+        h('h3', {}, 'Your missions'), h('div', { class: 'levels' }, u.missions.map(m => step(m)), (u.extra || []).map(m => step(m, '(extra challenge)')), step([CHECK, n])),
+        h('div', { class: 'row' }, h('button', { onclick: home }, 'Back to the course'))));
+    }
+
+    // For teachers: what to teach, when, and what to do away from the screen.
+    function guide(back) {
+      show(h('section', { class: 'panel stack' }, h('div', { class: 'row spread noprint' }, h('button', { onclick: back }, 'Back to scores'), self === top && h('button', { onclick: () => print() }, 'Print this guide')),
+        h('h2', {}, `Grade ${grade} course guide`), h('p', {}, 'Nine units of about four weeks each fill a 36-week school year. Students can open any unit at any time, so you can change the order. Each unit ends with a 10-question check, and 700 points is a pass.'),
+        h('p', {}, 'Singing, moving, playing real instruments and performing together cannot be scored by a game. Use the class activity in each unit for those.'),
+        UNITS.map((u, i) => h('div', { class: 'guide' }, h('h3', {}, `Unit ${i + 1}: ${u.title}`), h('p', { class: 'soft' }, `Weeks ${u.weeks}. ${u.idea}`),
+          h('p', {}, h('b', {}, 'Goals: '), u.can.join(' ')), h('p', {}, h('b', {}, 'Missions: '), u.missions.concat(u.extra || []).map(label).join('; '), '.'), h('p', {}, h('b', {}, 'Class activity: '), u.offline), h('p', { class: 'small' }, h('b', {}, 'Connects to: '), u.standards))),
+        h('p', { class: 'small soft' }, 'Standards are from the National Core Arts Standards for General Music, grade ' + grade + '. The matches are suggestions, so compare them with what your state and school require.')));
+    }
+    return { grade, UNITS, check, map, unitPage, guide, unitsPassed, unitQuestions };
   }
-  const questions = level => level < FINAL ? unitQuestions(level) : shuffle(UNITS.flatMap((_, i) => unitQuestions(i + 1).slice(0, 2)));
-
-  // Checks are scored and reported like any other mission.
-  const check = {
-    id: 'check', title: 'Unit Checks', hidden: true, levels: [...UNITS.map(u => ({ title: u.title })), { title: 'Course final' }], questions,
-    brief: level => h('div', { class: 'stack' }, h('p', {}, level < FINAL ? `Show what you learned in Unit ${level}. There are 10 questions.` : 'The final has 18 questions, two from every unit.'), h('p', {}, 'Score 700 points or more to pass. You can try again as many times as you like, and your best score counts.')),
-    start: (level, mission) => runQuiz(questions(level), mission),
-    verdict: (points, level) => points >= PASS ? (level === FINAL ? 'You passed the 3rd grade course final!' : `You passed Unit ${level}!`) : `You need ${PASS} points to pass. Practice the unit and try again.`,
-    skillName: key => { const m = /^unit-(\d)$/.exec(key); return m && UNITS[m[1] - 1] ? `Ideas from ${UNITS[m[1] - 1].title}` : null; },
-  };
-
-  // The first thing in a unit that still needs work: a mission without a star, then the check.
-  function nextIn(n) {
-    if (n === FINAL) return passed(FINAL) ? null : ['check', FINAL];
-    return UNITS[n - 1].missions.find(([id, level]) => best(id, level) < 600) || (passed(n) ? null : ['check', n]);
-  }
-  const currentUnit = () => { for (let n = 1; n <= FINAL; n++) if (!passed(n)) return n; return null; };
-  const label = ([id, level]) => id === 'check' ? (level === FINAL ? 'Course final' : 'Unit check') : `${game(id).title}: ${game(id).levels[level - 1].title}`;
-  // Where a mission leads back to, and what comes after it.
-  const trail = n => ({ open: () => unitPage(n), next: () => nextIn(n), label, back: n === FINAL ? 'Back to the course' : `Back to Unit ${n}`, all: 'Course map' });
-  const go = ([id, level], n) => briefing(game(id), level, trail(n));
-
-  function map() {
-    const now = currentUnit(), done = unitsPassed(me.best);
-    const step = now && nextIn(now);
-    return h('div', {},
-      h('section', { class: 'panel nextup' }, h('div', {}, h('h2', {}, now ? (now === FINAL ? 'Ready for the final!' : `Next: Unit ${now}`) : 'You finished the course!'),
-        h('p', {}, now ? `${label(step)}. You have passed ${done} of ${UNITS.length} unit checks.` : `You passed all ${UNITS.length} units and the final. Go back to any unit to raise your score.`)),
-        step && h('button', { class: 'go', onclick: () => go(step, now) }, 'Keep going')),
-      h('ol', { class: 'units' }, UNITS.map((u, i) => {
-        const n = i + 1, stepsDone = u.missions.filter(([id, l]) => best(id, l) >= 600).length;
-        return h('li', {}, h('button', { class: `unit${n === now ? ' now' : ''}${passed(n) ? ' done' : ''}`, onclick: () => unitPage(n) }, h('span', { class: 'num' }, String(n)), h('span', {}, h('b', {}, u.title), h('span', { class: 'small' }, passed(n) ? 'Passed' : `${stepsDone} of ${u.missions.length} missions`)), stars(best('check', n))));
-      }), h('li', {}, h('button', { class: `unit${now === FINAL ? ' now' : ''}${passed(FINAL) ? ' done' : ''}`, onclick: () => go(['check', FINAL], FINAL) }, h('span', { class: 'num', html: svg(40, 40, `<g transform="translate(20 27) scale(.16)">${ROCKET}</g>`) }), h('span', {}, h('b', {}, 'Course final'), h('span', { class: 'small' }, passed(FINAL) ? 'Passed' : 'After all nine units')), stars(best('check', FINAL))))));
-  }
-
-  function unitPage(n) {
-    if (n === FINAL) return home();
-    const u = UNITS[n - 1], next = nextIn(n);
-    const step = ([id, level], tag) => h('button', { class: next && next[0] === id && next[1] === level ? 'go' : '', onclick: () => go([id, level], n) }, h('span', {}, label([id, level]), tag && h('span', { class: 'small soft' }, ` ${tag}`)), stars(best(id, level)));
-    show(h('section', { class: 'panel stack game' }, h('h2', {}, `Unit ${n}: ${u.title}`), h('p', { class: 'big-idea' }, u.idea),
-      h('div', { class: 'detail', style: 'margin:0' }, h('div', { class: 'stack tight' }, h('h3', {}, 'You will learn'), u.can.map(t => h('p', {}, t))), h('div', { class: 'stack tight' }, h('h3', {}, 'Words to know'), u.words.map(([w, d]) => h('p', {}, h('b', {}, w), `: ${d}`)))),
-      h('h3', {}, 'Your missions'), h('div', { class: 'levels' }, u.missions.map(m => step(m)), (u.extra || []).map(m => step(m, '(extra challenge)')), step(['check', n])),
-      h('div', { class: 'row' }, h('button', { onclick: home }, 'Back to the course'))));
-  }
-
-  // For teachers: what to teach, when, and what to do away from the screen.
-  function guide(back) {
-    show(h('section', { class: 'panel stack' }, h('div', { class: 'row spread noprint' }, h('button', { onclick: back }, 'Back to scores'), self === top && h('button', { onclick: () => print() }, 'Print this guide')),
-      h('h2', {}, '3rd grade course guide'), h('p', {}, 'Nine units of about four weeks each fill a 36-week school year. Students can open any unit at any time, so you can change the order. Each unit ends with a 10-question check, and 700 points is a pass.'),
-      h('p', {}, 'Singing, moving, playing real instruments and performing together cannot be scored by a game. Use the class activity in each unit for those.'),
-      UNITS.map((u, i) => h('div', { class: 'guide' }, h('h3', {}, `Unit ${i + 1}: ${u.title}`), h('p', { class: 'soft' }, `Weeks ${u.weeks}. ${u.idea}`),
-        h('p', {}, h('b', {}, 'Goals: '), u.can.join(' ')), h('p', {}, h('b', {}, 'Missions: '), u.missions.concat(u.extra || []).map(label).join('; '), '.'), h('p', {}, h('b', {}, 'Class activity: '), u.offline), h('p', { class: 'small' }, h('b', {}, 'Connects to: '), u.standards))),
-      h('p', { class: 'small soft' }, 'Standards are from the National Core Arts Standards for General Music, grade 3. The matches are suggestions, so compare them with what your state and school require.')));
-  }
-  return { UNITS, FINAL, PASS, check, map, unitPage, guide, nextIn, label, unitsPassed, unitQuestions };
+  const courses = Object.fromEntries(Object.entries({ 3: GRADE_3, ...HIGHER_UNITS }).map(([g, units]) => [g, build(Number(g), units)]));
+  return { PASS, FINAL, GRADES: [3, 4, 5, 6, 7, 8], of: grade => courses[grade], checks: Object.values(courses).map(c => c.check) };
 })();

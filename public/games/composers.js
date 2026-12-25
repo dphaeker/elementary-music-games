@@ -72,14 +72,68 @@ const ComposersGame = (() => {
       q('period', 'Whose stormy music helped start the Romantic period?', [B, H, M], 'Beethoven’s later music is longer, louder and full of big feelings.'),
     ],
   ];
-  const LEVELS = [{ title: 'Composers and works' }, { title: 'The Classical period' }, { title: 'Listen and discover' }];
+  // ---- Levels 4 to 8: other times and styles, one for each grade ----
+  const ERAS = {
+    4: { title: 'Baroque sounds', era: 'baroque', text: 'The Baroque period lasted from about 1600 to 1750, just before the Classical period. The music is busy and decorated, with a steady beat and a strong bass line. The harpsichord was everywhere.',
+      bank: [
+        fact('baroque', 'About when was the Baroque period?', ['1600 to 1750', '1750 to 1820', '1820 to 1900', '1950 to 2000'], 'It came just before the Classical period.'), fact('baroque', 'Which keyboard instrument was common in Baroque music?', ['Harpsichord', 'Synthesizer', 'Accordion', 'Electric piano'], 'A harpsichord plucks its strings, so it cannot get louder with a harder touch.'),
+        fact('baroque', 'What does Baroque music often have?', ['Many trills and decorations', 'Drum machines', 'No beat at all', 'Only one note'], 'Baroque means decorated and dramatic.'), fact('baroque', 'What is a concerto?', ['A piece that features a soloist with an orchestra', 'A song with no instruments', 'A kind of drum', 'A dance for two'], 'Vivaldi wrote hundreds of them.'),
+        fact('baroque', 'What does Vivaldi’s The Four Seasons describe?', ['Spring, summer, autumn and winter', 'Four planets', 'Four animals', 'Four cities'], 'Each concerto paints a season in sound.', { tune: 'spring' }), fact('baroque', 'In a canon, what does each part do?', ['Plays the same tune, starting later', 'Plays a different song', 'Stays silent', 'Plays only drums'], 'A round such as "Frère Jacques" is a canon too.', { tune: 'canon' }),
+        fact('baroque', 'What is a fugue?', ['A piece where one tune is passed from part to part', 'A very slow song', 'A piece for one drum', 'The end of an opera'], 'Bach was famous for his fugues.'), fact('baroque', 'What is a minuet?', ['A dance with 3 beats in a measure', 'A march with 2 beats', 'A song for soldiers', 'A loud ending'], 'People danced minuets at court.', { tune: 'minuet' }),
+        fact('listening', 'Listen. Which season does this music describe?', ['Spring', 'Winter', 'Autumn', 'Summer'], 'This opens Spring, by Vivaldi.', { tune: 'spring' }), fact('listening', 'Listen to the lowest part. What does it do?', ['Repeats a steady pattern of long notes', 'Plays very fast notes', 'Stays silent', 'Plays the main tune'], 'A repeated bass pattern is called a ground bass.', { tune: 'canon' }),
+        fact('listening', 'Listen. How many beats are in each group?', ['3', '2', '4', '5'], 'It is a minuet, so count 1, 2, 3.', { tune: 'minuet' }), fact('listening', 'Listen. Which piece is this?', ['Canon in D', 'Spring', 'Turkish March', 'Ode to Joy'], 'This is Pachelbel’s Canon.', { tune: 'canon' }),
+      ] },
+    5: { title: 'Inside a symphony', era: 'classical', text: 'A Classical symphony often has four movements: a fast one, a slow one, a dance and a lively finish. A concerto features a soloist. A sonata is for one or two players.',
+      bank: [
+        fact('big-forms', 'How many movements do many Classical symphonies have?', ['4', '1', '10', '20'], 'Fast, slow, dance, fast.'), fact('big-forms', 'What is the second movement of a symphony usually like?', ['Slow', 'Very fast', 'Silent', 'Only drums'], 'It gives a rest after the fast opening.', { tune: 'surprise' }),
+        fact('big-forms', 'What is a sonata?', ['A piece for one or two instruments', 'A piece for a whole choir', 'A kind of flute', 'A dance step'], 'Mozart and Beethoven wrote many for piano.', { tune: 'turca' }), fact('big-forms', 'How is a concerto different from a symphony?', ['It features a soloist', 'It has no orchestra', 'It is always sung', 'It has no melody'], 'The soloist and the orchestra take turns.'),
+        fact('big-forms', 'What is a short, repeated musical idea called?', ['A motif', 'A movement', 'A measure', 'A minuet'], 'Four notes are enough for Beethoven.', { tune: 'fifth' }), fact('big-forms', 'What do the first and last movements of a symphony often have in common?', ['They are fast', 'They are silent', 'They are for one violin', 'They have words'], 'The lively finish balances the opening.'),
+        fact('big-forms', 'What is chamber music?', ['Music for a small group', 'Music for a stadium', 'Music for robots', 'Music with no players'], 'A string quartet is chamber music.', { tune: 'emperor' }), fact('big-forms', 'What is a theme and variations?', ['A tune that returns with changes', 'Two songs at once', 'A piece with no tune', 'A list of songs'], 'Haydn’s slow movements often work this way.', { tune: 'surprise' }),
+        fact('listening', 'Listen. What makes this opening so easy to remember?', ['A short rhythm that repeats', 'It has no rhythm', 'It is sung', 'It never repeats'], 'Short, short, short, long.', { tune: 'fifth' }), fact('listening', 'Listen. How does this melody move?', ['Mostly by step', 'Only by big leaps', 'It never moves', 'Backward and forward by octaves'], 'That makes it easy to sing.', { tune: 'joy' }),
+        fact('listening', 'Listen. Which group is playing?', ['A string quartet', 'A marching band', 'A choir', 'A solo piano'], 'Two violins, a viola and a cello.', { tune: 'emperor' }), fact('listening', 'Listen to the opening. What do the players do?', ['Play the same tune together', 'Play different songs', 'Clap', 'Sing'], 'Playing the same tune together is called unison.', { tune: 'nacht' }),
+      ] },
+    6: { title: 'Romantic stories', era: 'romantic', text: 'The Romantic period lasted from about 1820 to 1900. Orchestras grew, melodies got longer, and music told stories and painted pictures.',
+      bank: [
+        fact('romantic', 'About when was the Romantic period?', ['1820 to 1900', '1600 to 1750', '1450 to 1600', '1950 to 2000'], 'It followed the Classical period.'), fact('romantic', 'What does "Romantic" mean in music history?', ['Full of strong feeling and imagination', 'Only about love', 'Very short', 'Played without feeling'], 'Composers wrote about nature, legends, homelands and dreams.'),
+        fact('romantic', 'What is program music?', ['Music that tells a story or paints a picture', 'Music made by a computer', 'Music with no title', 'Music for a TV show only'], 'The listener often gets a story to imagine.', { tune: 'mountain' }), fact('romantic', 'How did the orchestra change in the Romantic period?', ['It got bigger', 'It got smaller', 'It lost its strings', 'It disappeared'], 'More brass, woodwinds and percussion joined.'),
+        fact('romantic', 'What is a ballet?', ['A story told through dance and music', 'A story told only with words', 'A piece for one drum', 'A kind of trumpet'], 'Swan Lake is one of the most famous.', { tune: 'swan' }), fact('romantic', 'What did nationalist composers put in their music?', ['Folk tunes and dances of their homelands', 'Only songs from Italy', 'No melodies', 'Computer sounds'], 'Grieg used the sounds of Norway.'),
+        fact('romantic', 'What is a tone poem?', ['An orchestra piece based on a story or scene', 'A poem read aloud', 'A list of notes', 'A song for bells'], 'It is a kind of program music in one movement.'), fact('romantic', 'Which word describes a slow, expressive stretch of the time?', ['Rubato', 'Staccato', 'Forte', 'Unison'], 'Romantic pianists used rubato often.'),
+        fact('listening', 'Listen. How does this music get more exciting in the full piece?', ['It gets faster and louder', 'It gets slower and softer', 'It stops', 'The singer joins'], 'It starts on tiptoe and ends in a wild chase.', { tune: 'mountain' }), fact('listening', 'Listen. Is this melody major or minor?', ['Minor', 'Major', 'Both at once', 'Neither'], 'The minor sound makes it sad and mysterious.', { tune: 'swan' }),
+        fact('listening', 'Listen. Which word fits this melody best?', ['Calm', 'Angry', 'Silly', 'Frantic'], 'The English horn plays it slowly over soft strings.', { tune: 'largo' }), fact('listening', 'Listen. Which piece is this?', ['In the Hall of the Mountain King', 'Swan Lake', 'Spring', 'For Elise'], 'It sneaks along low notes.', { tune: 'mountain' }),
+      ] },
+    7: { title: 'Ragtime, blues and jazz', era: 'american', text: 'Around 1900, Black musicians in the United States created ragtime, blues and jazz. These styles use syncopation, call and response, blue notes and improvisation, and they shaped most popular music today.',
+      bank: [
+        fact('american', 'What is ragtime known for?', ['Syncopated melodies over a steady bass', 'No rhythm', 'Only slow songs', 'Choirs without instruments'], 'The left hand keeps the beat while the right hand plays between beats.', { tune: 'entertainer' }), fact('american', 'What does it mean to improvise?', ['Make up music as you play', 'Read every note from a page', 'Play very softly', 'Tune your instrument'], 'Jazz players improvise solos.'),
+        fact('american', 'How many measures are in the most common blues pattern?', ['12', '3', '7', '100'], 'It is called the 12-bar blues.', { tune: 'blues' }), fact('american', 'Which chords make a basic blues?', ['I, IV and V', 'Only I', 'ii and iii', 'No chords'], 'The same three chords support thousands of songs.', { tune: 'blues' }),
+        fact('american', 'What are blue notes?', ['Notes bent or lowered for expression', 'Notes written in blue ink', 'The lowest notes on a piano', 'Notes that are not played'], 'The lowered 3rd and 7th are common ones.'), fact('american', 'What is call and response?', ['One part leads and another answers', 'Everyone sings the same note', 'A phone signal', 'Two songs at once'], 'It came to American music from African traditions.'),
+        fact('american', 'Which city is often called the birthplace of jazz?', ['New Orleans', 'Paris', 'Denver', 'Tokyo'], 'Many musical cultures met there.', { tune: 'saints' }), fact('american', 'What does it mean to swing?', ['Play uneven, long and short eighth notes', 'Play every note the same', 'Play without a beat', 'Play backward'], 'Long, short, long, short gives jazz its bounce.'),
+        fact('american', 'What is scat singing?', ['Improvising with made-up syllables', 'Humming very low', 'Singing opera', 'Whispering words'], 'Singers use sounds such as "doo-bah" like an instrument.'), fact('listening', 'Listen. Which style is this?', ['Ragtime', 'Opera', 'A minuet', 'A string quartet'], 'You can hear the syncopation in The Entertainer.', { tune: 'entertainer' }),
+        fact('listening', 'Listen. Which song form is this?', ['12-bar blues', 'Rondo', 'Fugue', 'Canon'], 'Follow the chords: I, IV, I, V, IV, I.', { tune: 'blues' }), fact('listening', 'Listen. Which song is this?', ['When the Saints Go Marching In', 'The Entertainer', 'Swan Lake', 'Canon in D'], 'Jazz bands love to play it.', { tune: 'saints' }),
+      ] },
+    8: { title: 'Modern ideas and the timeline', era: 'modern', text: 'After 1900, composers tried new scales, rhythms and sounds. Some painted hazy moods, some wrote for movies, and some used only a few repeating notes. Put it all together on a timeline of music history.',
+      bank: [
+        fact('modern', 'Which order is correct?', ['Baroque, Classical, Romantic, Modern', 'Classical, Baroque, Modern, Romantic', 'Modern, Romantic, Classical, Baroque', 'Romantic, Baroque, Classical, Modern'], 'About 1600, 1750, 1820 and 1900.'), fact('modern', 'What is minimalism?', ['Music built from short patterns that slowly change', 'Music with no sound', 'Very old church music', 'Music for tiny instruments'], 'It became popular in the 1960s and 1970s.'),
+        fact('modern', 'What does Impressionist music do?', ['Paints moods with soft colors of sound', 'Marches with a strong beat', 'Uses only drums', 'Tells jokes'], 'It shares ideas with Impressionist painting.'), fact('modern', 'What is dissonance?', ['A clash of notes that sounds tense', 'A very quiet note', 'A repeated section', 'A song with two verses'], 'Modern composers use it freely for color and drama.'),
+        fact('modern', 'What does a film composer do?', ['Writes music that supports the story', 'Holds the camera', 'Sells the tickets', 'Writes only the script'], 'The score tells you how to feel about a scene.'), fact('modern', 'What is a leitmotif?', ['A short tune linked to a character or idea', 'The last note of a song', 'A kind of guitar', 'A very long rest'], 'Opera composers used them, and film composers still do.'),
+        fact('modern', 'What does polyrhythm mean?', ['Two or more different rhythms at once', 'No rhythm at all', 'One very slow rhythm', 'A rhythm for one hand'], 'It is central to many West African traditions.'), fact('modern', 'What is a sample in recorded music?', ['A piece of a recording used in a new song', 'A free ticket', 'A practice room', 'The first page of a score'], 'Hip-hop producers made sampling an art.'),
+        fact('listening', 'Listen. Which period does this come from?', ['Baroque', 'Modern', 'Romantic', 'Ragtime'], 'Hear the steady beat and running violin notes. It is Spring, by Vivaldi.', { tune: 'spring' }), fact('listening', 'Listen. Which word fits this piece best?', ['Dreamy', 'Furious', 'Marching', 'Comic'], 'The soft chords rock slowly under a floating melody.', { tune: 'gymno' }),
+        fact('listening', 'Listen. This tune is from a suite about what?', ['The planets', 'The ocean', 'Four seasons', 'A train trip'], 'It is the broad tune in the middle of Jupiter, by Holst.', { tune: 'jupiter' }), fact('listening', 'Listen. Which period does this come from?', ['Classical', 'Modern', 'Ragtime', 'Baroque'], 'This is Mozart, with clear and balanced phrases.', { tune: 'nacht' }),
+        fact('listening', 'Listen. Which period does this come from?', ['Romantic', 'Baroque', 'Classical', 'Ragtime'], 'Swan Lake was written in the 1870s.', { tune: 'swan' }),
+      ] },
+  };
+  const LEVELS = [{ title: 'Composers and works' }, { title: 'The Classical period' }, { title: 'Listen and discover' }, ...Object.values(ERAS).map(e => ({ title: e.title }))]; // level 4 is grade 4, and so on
   const ROUNDS = 10, TUNES = 5; // at most this many listening questions in a mission
 
   function makeRounds(level) {
-    const bank = BANK[level - 1], tunes = shuffle(bank.filter(x => x.skill === 'listening')).slice(0, TUNES);
+    const bank = BANK[level - 1] || ERAS[level].bank, tunes = shuffle(bank.filter(x => x.skill === 'listening')).slice(0, TUNES);
     return shuffle([...tunes, ...shuffle(bank.filter(x => x.skill !== 'listening')).slice(0, ROUNDS - tunes.length)]);
   }
   function brief(level) {
+    if (ERAS[level]) {
+      const player = workPlayer(), works = level === 8 ? ['jupiter', 'gymno', 'swan', 'nacht', 'spring', 'entertainer'].map(work) : WORKS.filter(w => w.era === ERAS[level].era);
+      player.load(works[0]);
+      return h('div', { class: 'stack' }, h('p', {}, ERAS[level].text), player.el, workButtons(player, works), h('p', {}, 'Play each one before you begin. Next you will answer 10 questions, and some of them ask you to listen.'));
+    }
     if (level === 1) {
       const player = workPlayer();
       player.load(work('nacht'));
@@ -93,19 +147,19 @@ const ComposersGame = (() => {
       h('p', {}, 'They wrote symphonies for orchestra and string quartets for 2 violins, a viola and a cello. An opera tells a story with singing.'));
     const player = workPlayer();
     player.load(work('fifth'));
-    return h('div', { class: 'stack' }, h('p', {}, 'Turn your sound on. Try these famous works before you begin.'), player.el, workButtons(player, WORKS),
+    return h('div', { class: 'stack' }, h('p', {}, 'Turn your sound on. Try these famous works before you begin.'), player.el, workButtons(player, WORKS.filter(w => w.era === 'classical')),
       h('p', {}, 'Listen for clues: How fast is it? Is it one instrument or many? Is the tune smooth or jumpy? In Haydn’s Farewell Symphony the players even stop one by one.'));
   }
   const workButtons = (player, works) => h('div', { class: 'works' }, works.map(w => h('button', { onclick: () => { player.load(w); player.start(); } }, w.title)));
 
   const questions = level => makeRounds(level).map(item => {
-    const order = shuffle(item.choices.map((_, n) => n)), player = item.tune ? workPlayer() : null;
+    const player = item.tune ? workPlayer() : null;
     if (player) player.load(work(item.tune), { mystery: true });
-    return { skill: item.skill, prompt: item.prompt, explain: item.explain, choices: order.map(n => ({ text: item.choices[n] })), answer: order.indexOf(0), tool: player && player.el };
+    return { ...factQuestion(item), tool: player && player.el };
   });
   const start = (level, mission) => runQuiz(questions(level), mission);
-  const NAMES = { haydn: H, mozart: M, beethoven: B, period: 'The Classical period', instruments: 'Instruments and forms', listening: 'Listening' };
-  return { id: 'composers', title: 'Classical Time Capsule', blurb: 'Hear famous works by Mozart, Beethoven and Haydn.', levels: LEVELS, brief, questions, start, makeRounds, BANK,
+  const NAMES = { haydn: H, mozart: M, beethoven: B, period: 'The Classical period', instruments: 'Instruments and forms', listening: 'Listening', baroque: 'The Baroque period', 'big-forms': 'Symphonies and other forms', romantic: 'The Romantic period', american: 'Ragtime, blues and jazz', modern: 'Modern music' };
+  return { id: 'composers', title: 'Classical Time Capsule', blurb: 'Hear famous works and learn when and how they were made.', levels: LEVELS, brief, questions, start, makeRounds, BANK, ERAS,
     skillName: key => NAMES[key] || null,
     art: () => { const inner = id => portrait(id).replace('<svg ', '<svg width="96" height="111" '); return svg(360, 150, `<rect width="360" height="150" fill="#d5331f"/><path d="M0 118q90-26 180 0t180 0v32H0z" fill="#fffdf7"/><g transform="translate(18 20)">${inner('haydn')}</g><g transform="translate(132 12)">${inner('mozart')}</g><g transform="translate(246 20)">${inner('beethoven')}</g>`); } };
 })();

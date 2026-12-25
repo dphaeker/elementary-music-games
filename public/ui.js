@@ -93,3 +93,11 @@ function avatarPicker(selected, onPick) {
   }
   return box;
 }
+
+// A question written by hand: the first choice is the right answer, and choices are shuffled when shown.
+// extra: { figure, wide, tool, autoplay, tune }.
+const fact = (skill, prompt, choices, explain, extra = {}) => ({ skill, prompt, choices, explain, ...extra });
+function factQuestion(item) {
+  const order = shuffle(item.choices.map((_, i) => i)), of = c => typeof c === 'string' ? { text: c } : c;
+  return { ...item, choices: order.map(i => of(item.choices[i])), answer: order.indexOf(0) };
+}
