@@ -7,7 +7,7 @@ const HIGHER_UNITS = (() => {
   const PLAN = [
     { missions: g => [['beats', g], ['rhythm', g - 1]], sources: g => [['beats', g, 8]], standards: ['Pr4.2', 'Re7.2'] },
     { missions: (g, e) => [['rhythm', g], ['dictation', e]], sources: (g, e) => [['rhythm', g, 3], ['dictation', e, 5]], standards: ['Pr4.2', 'Pr5.1'] },
-    { missions: (g, e) => [['notes', g], ['melody', e]], sources: (g, e) => [['notes', g, 5], ['melody', e, 3]], extra: g => [['launcher', g]], standards: ['Pr4.2', 'Pr6.1'] },
+    { missions: (g, e) => [['notes', g], ['melody', e]], sources: (g, e) => [['notes', g, 5], ['melody', e, 3]], extra: g => [['launcher', g], ['defense', g]], standards: ['Pr4.2', 'Pr6.1'] },
     { missions: (g, e) => [['intervals', e], ['solfa', e], ['echo', g]], sources: (g, e) => [['intervals', e, 5], ['solfa', e, 3]], standards: ['Pr4.2', 'Re7.2'] },
     { missions: g => [['signals', g - 1], ['signals', g]], sources: g => [['signals', g, 7]], standards: ['Pr4.3', 'Re8.1'] },
     { missions: g => [['instruments', g]], sources: g => [['instruments', g, 9]], standards: ['Re7.2', 'Cn11.0'] },

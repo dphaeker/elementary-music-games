@@ -12,7 +12,8 @@ const JamGame = (() => {
   const number = text => { const [a, b = 1] = text.split('/'); return a / b; };
   const parse = text => text.trim().split(/\s+/).filter(t => t !== '|').map(t => {
     const [, step, sign, octave, beats, word] = /^(\d)([b#]?)(,|'*):([\d./]+)(?::(.+))?$/.exec(t);
-    return { half: step === '0' ? null : SCALE[step - 1] + ({ b: -1, '#': 1 }[sign] || 0) + (octave === ',' ? -12 : 12 * octave.length), beats: number(beats), word };
+    const bend = { b: -1, '#': 1 }[sign] || 0, up = octave === ',' ? -1 : octave.length;
+    return { step: Number(step), bend, up, half: step === '0' ? null : SCALE[step - 1] + bend + 12 * up, beats: number(beats), word };
   });
   // Everything that happens in a song, in beats from the first downbeat.
   function chart(level, random = Math.random) {
@@ -208,5 +209,5 @@ const JamGame = (() => {
   }
 
   const SKILLS = { ...Object.fromEntries([1, 2, 4, 5, 6].map(c => [`jam-${c}`, `Playing the ${c} chord`])), 'jam-ear': 'Choosing chords by ear' };
-  return { id: 'jam', title: 'Chord Jam', blurb: 'Be the band. Play the chords in time with a song.', levels: LEVELS, brief, start, chart, nearest, grade, score, skillName: key => SKILLS[key] || null };
+  return { id: 'jam', title: 'Chord Jam', blurb: 'Be the band. Play the chords in time with a song.', levels: LEVELS, brief, start, parse, chart, nearest, grade, score, skillName: key => SKILLS[key] || null };
 })();

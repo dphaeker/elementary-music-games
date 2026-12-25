@@ -4,9 +4,9 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 
 const context = vm.createContext({ document: { createElement: () => ({ setAttribute() {}, addEventListener() {}, append() {} }) }, console, Object });
 context.window = context;
-for (const f of ['glyphs.js', 'ui.js', 'audio.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/songs.js', 'games/ear-games.js', 'games/works.js', 'games/more-works.js', 'games/composers.js', 'games/launcher.js', 'games/jam-songs.js', 'games/jam.js', 'course-units.js', 'course.js', 'ear-course.js'])
+for (const f of ['glyphs.js', 'ui.js', 'audio.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/songs.js', 'games/ear-games.js', 'games/works.js', 'games/more-works.js', 'games/composers.js', 'games/launcher.js', 'games/jam-songs.js', 'games/jam.js', 'games/defense.js', 'course-units.js', 'course.js', 'ear-course.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public', f), 'utf8'), context);
-const { JamGame, JAM_SONGS, LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ JamGame, JAM_SONGS, LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
+const { DefenseGame, Sound, JamGame, JAM_SONGS, LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ DefenseGame, Sound, JamGame, JAM_SONGS, LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
 
 test('every rhythm pattern fills two four-beat measures', () => {
   for (const { parts, focus } of RhythmGame.levels) for (let i = 0; i < 300; i++) {
@@ -102,7 +102,7 @@ test('song goals can all be met, and an empty song meets none', () => {
   });
 });
 test('every course only points at missions that exist, and together they use every one', () => {
-  const games = { rhythm: RhythmGame, beats: BeatsGame, notes: NotesGame, echo: EchoGame, ears: EarsGame, signals: SignalsGame, instruments: InstrumentsGame, form: FormGame, composers: ComposersGame, compose: ComposeGame, launcher: LauncherGame, jam: JamGame, ...Object.fromEntries(EarGames.list.map(g => [g.id, g])) };
+  const games = { rhythm: RhythmGame, beats: BeatsGame, notes: NotesGame, echo: EchoGame, ears: EarsGame, signals: SignalsGame, instruments: InstrumentsGame, form: FormGame, composers: ComposersGame, compose: ComposeGame, launcher: LauncherGame, defense: DefenseGame, jam: JamGame, ...Object.fromEntries(EarGames.list.map(g => [g.id, g])) };
   const used = new Set();
   for (const grade of Course.GRADES) {
     const { UNITS, check } = Course.of(grade);
@@ -226,4 +226,35 @@ test('dictation rhythms fill four beats and wrong answers start notes at other t
     for (const o of r.options) assert.ok(Math.abs(o.cells.flatMap(c => EarGames.CELLS[c]).reduce((a, b) => a + b, 0) - 4) < 1e-9);
     assert.equal(new Set(r.options.map(o => EarGames.onsets(o.cells).join())).size, r.options.length);
   }
+});
+
+// Plays one melody of Melody Defense and returns the part of the rings that the towers broke.
+function defend(level, tune, towers) {
+  const war = DefenseGame.battle(level, tune), each = DefenseGame.levels[level - 1].locks.length;
+  towers = towers.map(t => ({ ...t, wait: 0 }));
+  for (let t = 0; t < 120 && !DefenseGame.over(war); t += 1 / 60) DefenseGame.step(war, towers, 1 / 60);
+  assert.ok(DefenseGame.over(war));
+  return 1 - war.notes.reduce((n, x) => n + x.left.length, 0) / (war.notes.length * each);
+}
+test('every melody in Melody Defense can be stopped with the energy given', () => {
+  DefenseGame.levels.forEach(({ waves }, i) => waves.forEach((_, w) => {
+    const level = i + 1, tune = DefenseGame.melody(level, w), needs = DefenseGame.needs(level, tune), energy = DefenseGame.energyFor(level, w), where = `level ${level}, ${tune.title}`;
+    assert.ok(needs.length <= DefenseGame.PADS.length, where);
+    const tools = DefenseGame.toolbox(level).map(t => t.kind + t.key);
+    for (const n of needs) assert.ok(tools.includes(n.kind + n.key), where);
+    for (const n of tune.notes) assert.ok(RhythmGame.VALUES[{ 0.25: 'sixteenth', 0.5: 'eighth', 0.75: 'dotted-eighth', 1: 'quarter', 1.5: 'dotted-quarter', 2: 'half', 3: 'dotted-half', 4: 'whole' }[n.beats]] && Sound.pitch(n.pitch) > 60, `${where}: ${n.pitch} ${n.beats}`);
+    // The right towers in any order earn a pass. Good pads and speed stop every note.
+    let best = 0, plain = 1;
+    for (let k = 0; k < 400 && best < 1; k++) {
+      const pads = DefenseGame.PADS.map((_, p) => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(p => p[1]), towers = needs.map((n, j) => ({ ...n, pad: pads[j], speed: 1 }));
+      if (k < 20) plain = Math.min(plain, defend(level, tune, towers));
+      const busy = needs.map((n, j) => [tune.notes.filter(x => x[n.kind] === n.key).length, j]).sort((a, b) => b[0] - a[0]);
+      for (let e = 0; e < energy - needs.length; e++) towers[busy[k % 2 ? 0 : Math.min(e, busy.length - 1)][1]].speed++;
+      best = Math.max(best, defend(level, tune, towers));
+    }
+    if (process.env.SHOW) console.log(where, needs.length, 'towers', 'worst plain', plain.toFixed(2), 'best', best.toFixed(3));
+    assert.ok(best === 1, `${where}: best ${best}`);
+    assert.ok(plain >= 0.5, `${where}: plain ${plain}`);
+    assert.ok(defend(level, tune, [{ ...needs[0], pad: 0, speed: 3 }]) < (level < 3 ? 0.9 : 0.6), `${where}: one tower is not enough`);
+  }));
 });
