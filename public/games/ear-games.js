@@ -16,13 +16,13 @@ const EarGames = (() => {
   // { skill, phrase, slow?, options: [{ text | html, phrase }], answer, explain }.
   function make({ id, title, blurb, prompts, hints, briefs, rounds, skillName, levels, slowText, rows }) {
     const questions = level => rounds(level).map(r => ({
-      skill: r.skill, prompt: prompts[level - 1], tool: listen(r.phrase, r.slow, slowText), autoplay: () => play(r.phrase), rows, hint: hints[level - 1],
+      skill: r.skill, prompt: r.prompt || prompts[level - 1], tool: listen(r.phrase, r.slow, slowText), autoplay: () => play(r.phrase), rows, hint: r.hint || hints[level - 1],
       choices: r.options.map(o => ({ text: o.text, html: o.html, play: o.phrase && (() => play(o.phrase)) })), answer: r.answer, explain: r.explain,
     }));
     const brief = level => {
       const { text, examples, tip } = briefs(level);
       return h('div', { class: 'stack' }, h('p', {}, text),
-        h('div', { class: 'cards' }, examples.map(([name, phrase, note, html]) => h('div', { class: 'figure stack tight' }, h('h3', {}, name), html && h('div', { class: 'example', html }), note && h('p', { class: 'small' }, note), h('div', {}, h('button', { onclick: () => play(phrase) }, 'Hear it'))))),
+        h('div', { class: 'cards' }, examples.map(([name, phrase, note, html, buttons]) => h('div', { class: 'figure stack tight' }, h('h3', {}, name), html && h('div', { class: 'example', html }), note && h('p', { class: 'small' }, note), h('div', { class: 'works' }, (buttons || [['Hear it', phrase]]).map(([label, sound]) => h('button', { onclick: () => play(sound) }, label)))))),
         h('p', {}, h('b', {}, 'Listening tip: '), tip),
         h('p', {}, `Next you will hear 10 questions. Play each one as often as you like, or press ${slowText || 'Slower'} for more help. A hint is there if you get stuck.`));
     };
@@ -30,33 +30,75 @@ const EarGames = (() => {
   }
   const named = (names, prefix) => key => key.startsWith(prefix) && Object.hasOwn(names, key.slice(prefix.length)) ? names[key.slice(prefix.length)] : null;
 
-  // ---- Interval Rangers: the distance between two notes ----
-  const INTERVALS = { // half steps, name, a tune that starts with it going up
-    m2: [1, 'Minor 2nd', 'One half step. It sounds tight and close.'], M2: [2, 'Major 2nd', 'Starts "Frère Jacques".'], m3: [3, 'Minor 3rd', 'Starts "Greensleeves".'], M3: [4, 'Major 3rd', 'Starts "When the Saints Go Marching In".'],
-    P4: [5, 'Perfect 4th', 'Starts "Amazing Grace".'], TT: [6, 'Tritone', 'Three whole steps. It sounds restless.'], P5: [7, 'Perfect 5th', 'The jump in "Twinkle, Twinkle, Little Star".'], m6: [8, 'Minor 6th', 'A wide jump with a darker sound.'],
-    M6: [9, 'Major 6th', 'Starts "My Bonnie Lies over the Ocean".'], m7: [10, 'Minor 7th', 'Wide. It wants to fall back down.'], M7: [11, 'Major 7th', 'One half step short of an octave.'], P8: [12, 'Octave', 'The same letter name, higher up.'],
+  // ---- Interval Rangers: the distance between two notes, learned from songs you know ----
+  const INTERVALS = { // half steps, name
+    m2: [1, 'Minor 2nd', 'One half step. It sounds tight and close.'], M2: [2, 'Major 2nd', 'One whole step.'], m3: [3, 'Minor 3rd', 'A skip with a darker sound.'], M3: [4, 'Major 3rd', 'A bright skip.'],
+    P4: [5, 'Perfect 4th', 'Strong, like a trumpet call.'], TT: [6, 'Tritone', 'Three whole steps. It sounds restless.'], P5: [7, 'Perfect 5th', 'Open and hollow.'], m6: [8, 'Minor 6th', 'A wide jump with a darker sound.'],
+    M6: [9, 'Major 6th', 'A wide, bright jump.'], m7: [10, 'Minor 7th', 'Wide. It wants to fall back down.'], M7: [11, 'Major 7th', 'One half step short of an octave.'], P8: [12, 'Octave', 'The same letter name, higher or lower.'],
   };
-  const MOVES = { same: ['The same', [0], 'The note repeats.'], step: ['Step', [1, 2], 'A move to the very next note.'], skip: ['Skip', [3, 4], 'A move that jumps over one note.'], leap: ['Leap', [7, 9, 12], 'A big jump.'] };
-  const INTERVAL_POOLS = [Object.keys(MOVES), ['M2', 'M3', 'P5', 'P8'], ['M2', 'M3', 'P4', 'P5', 'M6', 'P8'], ['m2', 'M2', 'm3', 'M3', 'P4', 'P5', 'P8'], ['m3', 'M3', 'P4', 'TT', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8']];
+  const MOVES = { same: ['The same', [0], 'The note repeats.'], step: ['Step', [1, 2], 'A move to the very next note.'], skip: ['Skip', [3, 4], 'A move that jumps over one note.'], leap: ['Leap', [5, 7, 8, 9, 12], 'A big jump.'] };
+  const INTERVAL_POOLS = [Object.keys(MOVES), ['M2', 'M3', 'P5', 'P8'], ['M2', 'M3', 'P4', 'P5', 'M6', 'P8'], ['m2', 'M2', 'm3', 'M3', 'P4', 'P5', 'M6', 'P8'], ['m2', 'M2', 'm3', 'M3', 'P4', 'TT', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8']];
   const pair = (low, size, way) => way === 'together' ? [block([low, low + size], 0, 1.6)] : line(way === 'down' ? [low + size, low] : [low, low + size], 0.75);
   const intervalName = k => MOVES[k] ? MOVES[k][0] : INTERVALS[k][1];
+  const withA = text => `${/^[AEIO]/i.test(text) ? 'an' : 'a'} ${text}`;
+  const cap = text => text[0].toUpperCase() + text.slice(1);
+  const songPair = s => line([s.from, s.to], 0.75);
+  // The opening of the song, then a pause, then just the two notes that make the interval.
+  function songSound(s) {
+    if (s.pair) return songPair(s);
+    const beat = 60 / s.bpm, out = [];
+    let at = 0;
+    for (const [m, beats] of s.notes) { if (m !== null) out.push([m, at, beats * beat * 0.95]); at += beats * beat; }
+    return [...out, ...line([s.from, s.to], 0.75, at + 0.6)];
+  }
+  const startsWith = s => s.at ? `What is the first jump in ${s.title}?` : `What does ${s.title} start with?`;
+  const songsFor = (level, kind) => SONGS.filter(s => (level > 3 || s.way === 'up') && s.interval === kind);
+  const moveOf = s => Object.keys(MOVES).find(k => MOVES[k][1].includes(Math.abs(s.to - s.from)));
+
+  function songRounds(level) {
+    const pool = INTERVAL_POOLS[level - 1], used = new Set();
+    const fresh = list => { const s = pick(list.filter(x => !used.has(x)).length ? list.filter(x => !used.has(x)) : list); used.add(s); return s; };
+    if (level === 1) { // half songs, half plain notes. A song that repeats its first note starts with "the same".
+      const starts = SONGS.map(s => { const [a, b] = s.notes.map(n => n[0]); return { ...s, from: a, to: b, at: 0 }; }).filter(s => !s.pair && s.to !== null && moveOf(s));
+      return deal(pool).map((kind, i) => {
+        const s = i % 2 ? null : fresh(starts.filter(x => moveOf(x) === kind));
+        const size = k => pick(MOVES[k][1]), low = between(55, 65), way = pick(['up', 'down']), phrase = s ? songSound(s) : pair(low, size(kind), way);
+        return { skill: `int-${kind}`, kind, song: s, prompt: s ? `How does ${s.title} start?` : undefined, phrase, answer: pool.indexOf(kind), explain: s ? `${cap(s.title)} starts with ${kind === 'same' ? 'the same note twice' : `a ${kind}`}.` : `This was ${kind === 'same' ? 'the same note twice' : `a ${kind}`}.`,
+          options: pool.map(k => ({ text: intervalName(k), phrase: k === kind ? phrase : s ? line([s.from, s.from + size(k)], 0.75) : pair(low, size(k), way) })) };
+      });
+    }
+    return deal(pool).map((kind, i) => {
+      const songs = songsFor(level, kind), skill = `int-${kind}`, name = intervalName(kind).toLowerCase(), type = ['starts', 'which', 'starts', 'which', 'plain'][i % 5];
+      if (type === 'starts') { // hear the song, name the interval
+        const s = fresh(songs), phrase = songSound(s), keys = offer(pool, kind), size = k => INTERVALS[k][0] * (s.way === 'down' ? -1 : 1);
+        return { skill, kind, song: s, prompt: startsWith(s), hint: 'Listen to the two notes at the end. Sing up the scale from the low one and count until you reach the high one.', phrase, answer: keys.indexOf(kind), explain: `${cap(s.title)} ${s.at ? 'jumps' : 'starts with'} ${withA(name)}${s.way === 'down' ? ' going down' : ''}.`,
+          options: keys.map(k => ({ text: intervalName(k), phrase: k === kind ? phrase : line([s.from, s.from + size(k)], 0.75) })) };
+      }
+      if (type === 'which') { // hear the interval, find the song
+        const s = fresh(songs), others = [];
+        for (const o of shuffle(pool.filter(k => k !== kind).flatMap(k => songsFor(level, k)))) if (others.length < 3 && !others.some(x => x.interval === o.interval)) others.push(o);
+        const all = shuffle([s, ...others]);
+        return { skill, kind, song: s, prompt: 'Which one starts with this interval?', hint: 'Hum the first notes of each song in your head. Which one matches?', phrase: songPair(s), answer: all.indexOf(s), explain: `It was ${withA(name)}${s.way === 'down' ? ' going down' : ''}, as in ${s.title}.`, options: all.map(o => ({ text: cap(o.title), phrase: o === s ? songPair(s) : songSound(o) })) };
+      }
+      const way = level < 4 ? 'up' : level === 4 ? pick(['up', 'down']) : pick(['up', 'down', 'together']), low = between(55, 64), size = INTERVALS[kind][0], keys = offer(pool, kind), phrase = pair(low, size, way), like = songs.find(s => s.way === way) || songs[0];
+      return { skill, kind, phrase, slow: way === 'together' ? pair(low, size, 'up') : undefined, answer: keys.indexOf(kind), explain: `This was ${withA(name)}. Think of ${like.title}.`, options: keys.map(k => ({ text: intervalName(k), phrase: k === kind ? phrase : pair(low, INTERVALS[k][0], way) })) };
+    });
+  }
   const intervals = make({
-    id: 'intervals', title: 'Interval Rangers', blurb: 'How far apart are two notes?',
-    levels: ['Same, step, skip or leap', 'Four easy intervals', 'Intervals of the major scale', 'Major and minor, up and down', 'Every interval'],
-    prompts: ['How does the music move?', 'Which interval is it?', 'Which interval is it?', 'Which interval is it?', 'Which interval is it?'],
-    hints: ['Hum both notes. A step feels like walking. A leap feels like jumping.', 'Sing up the scale from the low note and count each note until you reach the high one.', 'Sing up the scale from the low note and count each note until you reach the high one.', 'Sing the low note first, even if the tune goes down. Then count up.', 'Sing the low note, then the high note. Is it near, in the middle or wide?'],
+    id: 'intervals', title: 'Interval Rangers', blurb: 'What does that song start with?',
+    levels: ['Same, step, skip or leap', 'Four song starters', 'Songs of the major scale', 'Songs that go up and down', 'A song for every interval'],
+    prompts: ['How does the music move?', ...Array(4).fill('Which interval is it?')],
+    hints: ['Hum the first two notes. A step feels like walking. A leap feels like jumping.', ...Array(4).fill('Which song does it remind you of? Try singing the next few notes.')],
     briefs: level => ({
-      text: ['Two notes can stay the same, step, skip or leap. Listen to how far the music moves.', 'An interval is the distance between two notes. Count the first note as 1.', 'These intervals all start on the first note of a major scale and go up.', 'Now intervals come in two sizes, minor (smaller) and major (larger). They can go up or down.', 'The two notes may go up, go down or sound together.'][level - 1],
-      examples: INTERVAL_POOLS[level - 1].map(k => [intervalName(k), pair(60, level === 1 ? MOVES[k][1].at(-1) % 12 : INTERVALS[k][0], 'up'), level === 1 ? MOVES[k][2] : INTERVALS[k][2]]),
-      tip: level === 1 ? 'Move your hand up and down as you listen.' : 'Match the interval with the start of a song you know.',
+      text: level === 1 ? 'Songs you know can start on the same note, or with a step, a skip or a leap. Listen to the first two notes.' : 'An interval is the distance between two notes. The easy way to remember one is to think of a song that starts with it. The NBC chimes start with a major 6th. Try these songs. After each one you hear just the interval.',
+      examples: INTERVAL_POOLS[level - 1].map(k => {
+        const songs = level === 1 ? { same: ['"Twinkle, Twinkle, Little Star"'], step: ['"Frère Jacques"', '"Joy to the World"'], skip: ['"When the Saints Go Marching In"', '"The Star-Spangled Banner"'], leap: ['the NBC chimes', '"Take Me Out to the Ball Game"'] }[k].map(t => SONGS.find(s => s.title === t)) : songsFor(level, k).slice(0, 4);
+        const start = s => level === 1 ? { ...s, at: 0, from: s.notes[0][0], to: s.notes[1][0] } : s;
+        return [intervalName(k), null, (level === 1 ? MOVES : INTERVALS)[k][2], null, songs.map(s => [`${cap(s.title)}${level > 3 && s.way === 'down' ? ' (down)' : ''}`, songSound(start(s))])];
+      }),
+      tip: 'Pick one song for each interval and make it yours. Sing its start whenever you are not sure.',
     }),
-    rounds: level => deal(INTERVAL_POOLS[level - 1]).map((kind, i) => {
-      const way = level === 1 || level === 4 ? pick(['up', 'down']) : level === 5 ? ['up', 'down', 'together'][i % 3] : 'up';
-      const size = k => level === 1 ? pick(MOVES[k][1]) : INTERVALS[k][0], low = between(55, 65);
-      const right = size(kind), phrase = pair(low, right, way), keys = offer(INTERVAL_POOLS[level - 1], kind);
-      return { skill: `int-${kind}`, kind, size: right, phrase, slow: way === 'together' ? pair(low, right, 'up') : undefined, answer: keys.indexOf(kind), explain: level === 1 ? `This was ${kind === 'same' ? 'the same note twice' : `a ${kind}`}.` : `This was ${/^[AEIO]/.test(intervalName(kind)) ? 'an' : 'a'} ${intervalName(kind).toLowerCase()}. ${way === 'up' ? INTERVALS[kind][2] : ''}`.trim(),
-        options: keys.map(k => ({ text: intervalName(k), phrase: k === kind ? phrase : pair(low, size(k), way) })) };
-    }),
+    rounds: songRounds,
     skillName: key => /^int-/.test(key) && (MOVES[key.slice(4)] || INTERVALS[key.slice(4)]) ? `Hearing: ${intervalName(key.slice(4)).toLowerCase()}` : null,
   });
 

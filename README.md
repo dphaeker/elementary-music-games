@@ -26,13 +26,15 @@ Seven listening games, each with one level per grade, then a mixed 10-question w
 
 | Game | Grade 4 | Grade 5 | Grade 6 | Grade 7 | Grade 8 |
 | --- | --- | --- | --- | --- | --- |
-| Interval Rangers | Same, step, skip, leap | 2nd, 3rd, 5th, octave | Six intervals going up | Major and minor, up and down | Ten intervals, also together |
+| Interval Rangers | Same, step, skip, leap | 2nd, 3rd, 5th, octave | Six intervals going up | Eight intervals, up and down | Every interval, also together |
 | Chord Control | Major or minor, note by note | Major or minor, all at once | Add diminished | Add augmented | Add dominant 7th |
 | Do Re Mi Relay | Do, mi, so | Do to so | Whole scale | Three-note patterns | Four-note patterns in minor |
 | Rhythm Detective | Quarters, eighths, rests | Sixteenths, dotted halves | Eighth and sixteenth mixes | Dotted quarters, syncopation | Triplets, dotted eighths |
 | Melody Match | Three notes | Four notes | Five notes | Six notes with leaps | Six notes in A minor |
 | Scale Station | Did the tune come home? | Major or minor | Add pentatonic | Add harmonic minor | Four modes |
 | Chord Trail | When the chord changes | Home or away | I, IV, V | Add vi | Cadences |
+
+Interval Rangers teaches each interval with a song that starts with it, such as the NBC chimes for a major 6th (`public/games/songs.js`). Full openings are played only for tunes in the public domain. For newer music, only the two notes that make the interval are played. Song and brand names belong to their owners and are used only to identify the music.
 
 Students can replay and slow down every sound, take a hint for half the points, and compare a wrong answer with the right one. All sounds are generated in the browser from the question itself, so questions change every time. The grade levels are suggestions, not an official sequence. The teacher page has a printable ear training guide.
 

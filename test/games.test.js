@@ -5,9 +5,9 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const context = vm.createContext({ document: {}, console, Object })
 context.window = context;
 ;
-for (const f of ['glyphs.js', 'ui.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/ear-games.js', 'games/works.js', 'games/composers.js', 'course.js', 'ear-course.js'])
+for (const f of ['glyphs.js', 'ui.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/songs.js', 'games/ear-games.js', 'games/works.js', 'games/composers.js', 'course.js', 'ear-course.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public', f), 'utf8'), context);
-const { RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
+const { RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
 
 test('every rhythm pattern fills two four-beat measures', () => {
   for (const { parts } of RhythmGame.levels) for (let i = 0; i < 300; i++) {
@@ -132,14 +132,20 @@ test('every ear training question has one right answer that can be heard', () =>
     }
   });
 });
-test('intervals and chords are built from the right half steps', () => {
-  const game = id => EarGames.list.find(g => g.id === id);
-  for (let level = 2; level <= 5; level++) for (let i = 0; i < 50; i++) {
-    for (const r of game('intervals').rounds(level)) {
-      const [a, b] = r.phrase.flatMap(p => p[0]);
-      assert.equal(Math.abs(b - a), EarGames.INTERVALS[r.kind][0]);
-    }
-    for (const r of game('chords').rounds(level)) { const [notes] = r.phrase[0]; assert.deepEqual(notes.map(n => n - notes[0]), EarGames.CHORDS[r.kind][0]); }
+test('every song starts with the interval it teaches', () => {
+  const kinds = new Set();
+  for (const s of SONGS) {
+    assert.equal(s.to - s.from, EarGames.INTERVALS[s.interval][0] * (s.way === 'down' ? -1 : 1), s.title);
+    if (s.pair) assert.equal(s.notes.length, 2, s.title);
+    if (s.way === 'up') kinds.add(s.interval);
+  }
+  assert.equal(kinds.size, 12);
+});
+test('interval and chord questions are built from the right half steps', () => {
+  const game = id => EarGames.list.find(g => g.id === id), size = p => { const [a, b] = p.slice(-2).flatMap(x => x[0]); return Math.abs(b - a); };
+  for (let level = 1; level <= 5; level++) for (let i = 0; i < 50; i++) {
+    for (const r of game('intervals').rounds(level)) level === 1 ? assert.ok(EarGames.MOVES[r.kind][1].includes(size(r.phrase)), r.kind) : assert.equal(size(r.phrase), EarGames.INTERVALS[r.kind][0]);
+    if (level > 1) for (const r of game('chords').rounds(level)) { const [notes] = r.phrase[0]; assert.deepEqual(notes.map(n => n - notes[0]), EarGames.CHORDS[r.kind][0]); }
   }
 });
 test('dictation rhythms fill four beats and wrong answers start notes at other times', () => {
