@@ -15,6 +15,7 @@ const RhythmGame = (() => {
     { title: 'Full countdown', bpm: 84, learn: ['dotted-half', 'eighth', 'half-rest', 'quarter-rest'], parts: ['pair', 'pair', 'quarter', 'quarter-rest', 'half-rest', 'dotted-half', 'half'] },
   ];
   const beatsText = n => n === 0.5 ? 'half a beat' : n === 1 ? '1 beat' : `${n} beats`;
+  const PRESS = 'Press the space bar on each note.';
   const PERFECT = 0.1, CLOSE = 0.19; // seconds either side of the beat
 
   // Two measures of four beats: [{type, at, beats, rest, beam}]
@@ -89,8 +90,19 @@ const RhythmGame = (() => {
       h('p', {}, 'Every note tells you how long to hold a sound. A rest tells you how long to stay quiet.'),
       h('div', { class: 'cards' }, LEVELS[level - 1].learn.map(type =>
         h('div', { class: 'card figure' }, h('div', { html: Notation.picture(type) }), h('div', {}, h('h3', {}, VALUES[type][1]), h('p', { class: 'small' }, VALUES[type][2]))))),
-      h('p', {}, 'First answer four questions. Then tap the space bar or the big red button at the start of each note.'));
+      h('h3', {}, 'How to play'), steps(),
+      h('p', {}, 'You will answer four questions, try one practice pattern that does not count, and then play four patterns for points.'));
   }
+
+  // Touch screens have no space bar, so there the drawn space bar can be tapped instead.
+  const touchOnly = () => matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const steps = () => h('ol', { class: 'steps' }, [
+    ['Wait for 4 clicks', 'The four lamps light up and count 1, 2, 3, 4. Do not press yet.'],
+    [touchOnly() ? 'Tap the space bar on the screen' : 'Press the space bar', 'Press once each time the red arrow reaches a note. Press once even for a long note.'],
+    ['Stay quiet on a rest', 'Do not press when the arrow reaches a rest. Extra presses lose points.'],
+  ].map(([title, text]) => h('li', {}, h('b', {}, title), h('span', {}, text))));
+  const practicePattern = level => [['quarter', 0, 1], ['quarter', 1, 1], ['half', 2, 2], ['quarter', 4, 1], ['quarter', 5, 1],
+    ...(level === 1 ? [['half', 6, 2]] : [['quarter', 6, 1], ['quarter-rest', 7, 1]])].map(([type, at, beats]) => ({ type, at, beats, rest: type.endsWith('rest') }));
 
   function questions(level) {
     const learn = LEVELS[level - 1].learn, list = [];
@@ -112,7 +124,9 @@ const RhythmGame = (() => {
     const skills = {}; let earned = 0; const possible = 4 * 2 + PATTERNS * 3;
     const addSkill = (key, right) => { const s = skills[key] ||= [0, 0]; s[0] += right; s[1] += 1; };
     let frame = 0, timer = 0, keydown = null, keyup = null, gone = false;
+    const lock = on => { $('#bar').inert = on; const quit = $('.quit'); if (quit) quit.inert = on; }; // only the space bar works while a pattern plays
     const release = () => {
+      lock(false);
       cancelAnimationFrame(frame); clearTimeout(timer); Sound.stop();
       if (keydown) { removeEventListener('keydown', keydown, true); removeEventListener('keyup', keyup, true); keydown = null; }
     };
@@ -121,54 +135,60 @@ const RhythmGame = (() => {
     const quiz = questions(level);
     const nextQuestion = i => {
       progress(i / 8);
-      if (i === quiz.length) return tapRound(0);
+      if (i === quiz.length) return tapRound(-1); // practice first
       askQuestion(stage, quiz[i], right => { earned += right ? 2 : 0; addSkill(quiz[i].skill, right ? 1 : 0); nextQuestion(i + 1); });
     };
 
     function tapRound(round) {
       if (gone) return;
-      progress((4 + round) / 8);
+      const practice = round < 0;
+      progress((4 + Math.max(0, round)) / 8);
       if (round === PATTERNS) return finish({ earned, possible, skills });
-      const pattern = makePattern(parts);
+      const pattern = practice ? practicePattern(level) : makePattern(parts);
       const { html, spot } = draw(pattern, stage.clientWidth > 600);
       const figure = h('div', { class: 'figure', html });
       const lamps = h('div', { class: 'lamps', 'aria-hidden': 'true' }, [1, 2, 3, 4].map(() => h('i')));
-      const note = h('p', { class: 'verdict', role: 'status' }, 'Listen first if you like. When you press Start, wait for 4 clicks and then tap.');
+      const note = h('p', { class: 'verdict', role: 'status' }, practice ? 'This one is just for practice. Press Start when you are ready.' : 'Press Hear it to listen first, or press Start to play.');
+      const count = h('b', { class: 'count', 'aria-hidden': 'true' });
       const hear = h('button', { onclick: () => play(false) }, 'Hear it');
       const go = h('button', { class: 'go', onclick: () => play(true) }, 'Start');
-      const pad = h('button', { class: 'pad', disabled: true }, 'Tap here');
-      stage.replaceChildren(h('h2', {}, `Pattern ${round + 1} of ${PATTERNS}`), figure, h('div', { class: 'row' }, lamps, hear, go), pad, note);
+      const pad = h('div', { class: 'spacebar' }, 'Space bar');
+      stage.replaceChildren(h('h2', {}, practice ? 'Practice round' : `Pattern ${round + 1} of ${PATTERNS}`), ...(practice ? [steps()] : []), figure, h('div', { class: 'row' }, lamps, count, hear, go), pad, note);
+      go.focus({ preventScroll: true });
       const marker = figure.querySelector('#ship-marker');
 
       function play(tapping) {
         release(); Sound.start();
         hear.disabled = go.disabled = true;
-        const lead = 0.25, count = tapping ? 4 : 0, taps = [];
-        for (let b = 0; b < count + 8; b++) if (tapping || b % 4 === 0) Sound.click(lead + b * beat, b % 4 === 0);
+        const lead = 0.25, clicks = tapping ? 4 : 0, taps = [];
+        for (let b = 0; b < clicks + 8; b++) if (tapping || b % 4 === 0) Sound.click(lead + b * beat, b % 4 === 0);
         if (!tapping) for (const n of pattern) if (!n.rest) Sound.tone(440, lead + n.at * beat, n.beats * beat * 0.92);
         // time 0 = the moment the first beat is HEARD, so speaker delay does not count against the child
-        const zero = performance.now() + (lead + count * beat + Sound.latency()) * 1000;
+        const zero = performance.now() + (lead + clicks * beat + Sound.latency()) * 1000;
         const tap = event => {
           const t = (event.timeStamp - zero) / 1000;
           if (t < -CLOSE || t > 8 * beat) return;
           taps.push(t); Sound.drum();
+          pad.classList.add('down'); setTimeout(() => pad.classList.remove('down'), 90);
           const gaps = pattern.map(n => n.rest ? Infinity : Math.abs(t - n.at * beat)), i = gaps.indexOf(Math.min(...gaps));
           if (gaps[i] <= CLOSE) figure.querySelector(`.n${i}`).setAttribute('fill', gaps[i] <= PERFECT ? '#17734a' : '#a66300');
         };
         if (tapping) {
-          pad.disabled = false; pad.onpointerdown = tap;
-          note.textContent = 'Get ready. 4 clicks first.';
+          lock(true); pad.classList.add('ready');
+          if (touchOnly()) pad.onpointerdown = tap;
+          note.textContent = 'Wait for the 4 clicks.';
           keydown = e => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) tap(e); } };
           keyup = e => { if (e.code === 'Space') e.preventDefault(); };
           addEventListener('keydown', keydown, true); addEventListener('keyup', keyup, true);
         }
         const tick = () => {
           const b = (performance.now() - zero) / 1000 / beat;
-          [...lamps.children].forEach((l, i) => l.classList.toggle('on', b >= -count && b < 8 && Math.floor(b + 4) % 4 === i));
+          [...lamps.children].forEach((l, i) => l.classList.toggle('on', b >= -clicks && b < 8 && Math.floor(b + 4) % 4 === i));
+          count.textContent = !tapping || b < -clicks || b >= 1 ? '' : b < 0 ? String(Math.floor(b) + 5) : 'Go!';
           if (b >= 0 && b < 8) {
             const { x, y } = spot(b);
             marker.style.display = ''; marker.setAttribute('transform', `translate(${x + 9} ${y + 16})`);
-            if (tapping && note.textContent !== 'Tap!') note.textContent = 'Tap!';
+            if (tapping && note.textContent !== PRESS) note.textContent = PRESS;
           }
           if (b < 8) frame = requestAnimationFrame(tick);
         };
@@ -181,19 +201,23 @@ const RhythmGame = (() => {
         lamps.childNodes.forEach(l => l.classList.remove('on'));
         hear.disabled = go.disabled = false;
         if (!tapping) return;
-        pad.disabled = true;
+        pad.classList.remove('ready'); pad.onpointerdown = null; count.textContent = '';
         const result = judge(pattern, taps, beat);
         pattern.forEach((n, i) => {
-          addSkill(n.type, result.marks[i] > 0 ? 1 : 0);
+          if (!practice) addSkill(n.type, result.marks[i] > 0 ? 1 : 0);
           if (!n.rest || !result.marks[i]) { const el = figure.querySelector(`.n${i}`); el.removeAttribute('fill'); el.setAttribute('class', `n${i} ${result.marks[i] === 1 ? 'hit' : result.marks[i] ? 'near' : 'miss'}`); }
         });
-        earned += 3 * result.score;
+        if (!practice) earned += 3 * result.score;
         const percent = Math.round(result.score * 100);
-        note.textContent = `${percent}% on time. ` + (percent >= 90 ? 'Great steady beat!' : percent >= 60 ? 'Good work. Yellow-brown notes were a little early or late.' : 'Listen to the clicks and say "ta" or "ti-ti" as you tap.')
-          + (result.extra ? ` You had ${result.extra} extra ${result.extra === 1 ? 'tap' : 'taps'}.` : '');
+        note.textContent = `${percent}% on time. ` + (percent >= 90 ? 'Great steady beat!' : percent >= 60 ? 'Good work. Yellow-brown notes were a little early or late.' : 'Listen to the clicks and say "ta" or "ti-ti" as you press.')
+          + (result.extra ? ` You had ${result.extra} extra ${result.extra === 1 ? 'press' : 'presses'}.` : '');
         if (percent >= 60) Sound.right();
-        const next = h('button', { class: 'go', onclick: () => tapRound(round + 1) }, round + 1 === PATTERNS ? 'See my score' : 'Next pattern');
-        go.replaceWith(next); hear.remove(); next.focus();
+        const next = h('button', { class: 'go', disabled: true, onclick: () => tapRound(round + 1) }, practice ? 'I am ready for points' : round + 1 === PATTERNS ? 'See my score' : 'Next pattern');
+        go.replaceWith(next); hear.remove();
+        const again = practice && h('button', { disabled: true, onclick: () => tapRound(-1) }, 'Practice again');
+        if (again) next.before(again);
+        // a short pause, so one last press of the space bar does not skip ahead
+        timer = setTimeout(() => { next.disabled = false; if (again) again.disabled = false; (again && percent < 60 ? again : next).focus({ preventScroll: true }); }, 900);
       }
     }
     nextQuestion(0);

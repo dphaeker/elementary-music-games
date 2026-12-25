@@ -5,7 +5,7 @@
   if (typeof module === 'object' && module.exports) module.exports = make();
   else root.createBackend = make();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const GAMES = { rhythm: 3, notes: 3, composers: 3 }; // game -> number of levels
+  const GAMES = { rhythm: 3, notes: 3, echo: 3, ears: 3, signals: 3, composers: 3 }; // game -> number of levels
   const MAX_POINTS = 1000;
   const SESSION_MS = 12 * 3600 * 1000;
   const MAX_STUDENTS = 200;

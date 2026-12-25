@@ -1,14 +1,17 @@
 # White Sands Music Range
 
-Three music learning games for elementary students, set among the dunes, rockets and radar dishes of White Sands, New Mexico.
+Six music learning games for elementary students, set among the dunes, rockets and radar dishes of White Sands, New Mexico.
 
 | Game | What students practice | Levels |
 | --- | --- | --- |
 | **Countdown Rhythms** | How long notes and rests last, then tapping patterns in time | Long and short, Eighths and rests, Full countdown |
 | **Radar Notes** | Naming notes on the staff | Middle C to G, Treble staff, Bass staff |
+| **Echo Canyon** | Remembering a short tune and playing it back | Three pads, Five pads, The whole scale |
+| **Sky High** | Ear training | Higher or lower, Tune shapes, Major or minor |
+| **Secret Signals** | What the signs in written music mean | Loud and soft, Note changers, Speed and road signs |
 | **Classical Time Capsule** | Famous works by Haydn, Mozart and Beethoven, and the music of the Classical period | Composers and works, The Classical period, Listen and discover |
 
-Each mission scores up to 1,000 points. A student's total adds up their best score on all nine missions, so replaying can only help.
+Each mission scores up to 1,000 points. A student's total adds up their best score on every mission, so replaying can only help.
 
 ## Run it for a class
 

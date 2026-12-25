@@ -1,5 +1,6 @@
 // Screens: welcome, hub, mission, results.
-const GAMES = [RhythmGame, NotesGame, ComposersGame];
+const GAMES = [RhythmGame, NotesGame, EchoGame, EarsGame, SignalsGame, ComposersGame];
+const MISSIONS = GAMES.reduce((sum, g) => sum + g.levels.length, 0);
 let me = null; // signed-in profile, or a guest { role:'guest' }
 
 // Shared multiple-choice question. choices: [{text}|{html}]
@@ -69,7 +70,7 @@ function welcome(tab = 'join') {
     h('div', { class: 'row spread' }, h('button', { class: 'link', onclick: () => welcome(teacher ? 'join' : 'teacher') }, teacher ? 'I am a student' : 'I am a teacher'),
       !teacher && h('button', { class: 'link', onclick: () => { me = { role: 'guest', name: 'Guest', avatar: 'star', best: {}, total: 0 }; home(); } }, 'Play without an account'),
       teacher && Store.mode === 'device' && h('button', { class: 'link', onclick: sampleClass }, 'See a sample class')));
-  show(h('div', { class: 'welcome' }, h('div', {}, h('h1', {}, 'White Sands Music Range'), h('p', { class: 'lead' }, 'Launch your music skills. Tap rhythms, name notes and hear the great Classical composers.'),
+  show(h('div', { class: 'welcome' }, h('div', {}, h('h1', {}, 'White Sands Music Range'), h('p', { class: 'lead' }, 'Launch your music skills. Tap rhythms, name notes, echo tunes and hear the great Classical composers.'),
     Store.mode === 'device' && h('p', { class: 'fine' }, 'Scores in this copy stay on this device. To collect scores from a whole class, a teacher runs the classroom server.')), panel));
 }
 
@@ -79,7 +80,7 @@ async function sampleClass() {
     await Store.call('createClass', { className: 'Sample Class', teacherName: 'Sample Teacher', password: 'sample-class' });
     const { code } = await Store.call('me');
     const skill = { Ana: .95, Ben: .55, Cruz: .82, Dee: .7, Eli: .45, Fern: .88, Gus: .75, Hana: .9 };
-    const keys = { rhythm: ['quarter', 'half', 'eighth', 'quarter-rest'], notes: ['treble-C4', 'treble-E4', 'treble-G4', 'treble-D4'], composers: ['mozart', 'haydn', 'beethoven', 'instruments'] };
+    const keys = { rhythm: ['quarter', 'half', 'eighth', 'quarter-rest'], notes: ['treble-C4', 'treble-E4', 'treble-G4', 'treble-D4'], echo: ['echo-2', 'echo-3', 'echo-4', 'echo-5'], ears: ['higher', 'lower', 'up-down', 'same'], signals: ['p', 'f', 'mf', 'decrescendo'], composers: ['mozart', 'haydn', 'beethoven', 'instruments'] };
     let i = 0;
     for (const [name, level] of Object.entries(skill)) {
       await Store.call('joinClass', { code, name, pin: '1234', avatar: Object.keys(AVATAR_ART)[i++ % 8] });
@@ -95,7 +96,7 @@ async function sampleClass() {
   } catch (e) { say(e.message); }
 }
 
-const RANKS = [[0, 'Sand Cadet'], [1500, 'Dune Scout'], [3500, 'Range Ranger'], [6000, 'Rocket Pilot'], [8000, 'Mission Maestro']];
+const RANKS = [[0, 'Sand Cadet'], [2500, 'Dune Scout'], [6000, 'Range Ranger'], [11000, 'Rocket Pilot'], [16000, 'Mission Maestro']];
 const rank = total => RANKS.filter(([need]) => total >= need).pop()[1];
 
 function hub() {
@@ -140,7 +141,7 @@ function briefing(game, level) {
 function mission(game, level) {
   Sound.start();
   const stage = h('div', { class: 'stack' }), bar = h('i', { style: 'width:0' }), leavers = [];
-  show(h('section', { class: 'panel stack game' }, h('div', { class: 'progress', 'aria-hidden': 'true' }, bar), stage, h('div', {}, h('button', { class: 'link', onclick: home }, 'Quit mission'))), () => leavers.forEach(f => f()));
+  show(h('section', { class: 'panel stack game' }, h('div', { class: 'progress', 'aria-hidden': 'true' }, bar), stage, h('div', { class: 'quit' }, h('button', { class: 'link', onclick: home }, 'Quit mission'))), () => { leavers.forEach(f => f()); });
   game.start(level, { stage, onLeave: f => leavers.push(f), progress: p => { bar.style.width = `${Math.round(p * 100)}%`; }, finish: result => results(game, level, result) });
 }
 

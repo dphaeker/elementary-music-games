@@ -37,7 +37,7 @@ const Teacher = (() => {
         h('td', { 'data-l': 'Status' }, h('span', { class: `status ${kind}` }, text)), h('td', { 'data-l': 'Points' }, h('b', {}, s.total.toLocaleString())),
         GAMES.map(g => h('td', { 'data-l': g.title }, s.games[g.id] ? `${s.games[g.id].average}%` : 'Not yet')),
         h('td', { 'data-l': 'Played' }, String(tries(s))), h('td', { 'data-l': 'Last' }, day(s.lastPlayed)));
-      return openId === s.id ? [row, h('tr', {}, h('td', { colspan: 8 }, detail(s)))] : row;
+      return openId === s.id ? [row, h('tr', {}, h('td', { colspan: GAMES.length + 5 }, detail(s)))] : row;
     };
     const detail = s => h('div', { class: 'stack' },
       h('div', { class: 'detail' },
@@ -61,7 +61,7 @@ const Teacher = (() => {
           h('div', { class: 'tabs', role: 'group', 'aria-label': 'Sort by' }, [['help', 'Needs help first'], ['points', 'Most points'], ['name', 'Name']].map(([k, t]) => h('button', { 'aria-pressed': String(sort === k), onclick: () => { sort = k; open(); } }, t))))),
         students.length ? h('div', { class: 'scroll' }, h('table', { class: 'report' }, h('thead', {}, h('tr', {}, ['Student', 'Status', 'Points', ...GAMES.map(g => g.title), 'Played', 'Last'].map(t => h('th', {}, t)))), h('tbody', {}, students.flatMap(line))))
           : h('p', {}, `No students yet. Ask them to open this page, choose "I am new" and type the class code ${report.code}.`),
-        h('p', { class: 'soft small' }, 'Percentages are the average of every try. On track is 80% or more, Practicing is 60% to 79%, and Needs help is below 60%. Points add up each student’s best score on all nine missions.'),
+        h('p', { class: 'soft small' }, 'Percentages are the average of every try. On track is 80% or more, Practicing is 60% to 79%, and Needs help is below 60%. Points add up each student’s best score on all ' + `${MISSIONS} missions.`),
         h('div', { class: 'row' }, h('button', { class: 'go', onclick: run(async () => {}) }, 'Refresh scores'),
           !embedded && h('button', { onclick: () => {
             const url = URL.createObjectURL(new Blob(['\ufeff' + csv(rows(report))], { type: 'text/csv' }));
