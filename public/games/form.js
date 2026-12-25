@@ -95,6 +95,6 @@ const FormGame = (() => {
       h('p', {}, 'There is a short breath between sections. When a section starts, ask yourself: have I heard this before?'));
   }
   const start = (level, mission) => runQuiz(questions(level), mission);
-  return { id: 'form', title: 'Shape Shifters', blurb: 'Hear the pattern: AB, ABA or rondo?', levels: LEVELS, brief, questions, start, makeRounds, TUNES,
+  return { id: 'form', title: 'Shape Shifters', blurb: 'Hear how music repeats, changes and comes back.', levels: LEVELS, brief, questions, start, makeRounds, TUNES,
     skillName: key => key === 'same-different' ? 'Same or different sections' : key.startsWith('form-') && FORMS[key.slice(5)] ? `Hearing the form ${[...key.slice(5)].join(' ')}` : (([group, kind]) => { const set = Object.values(SETS).find(x => x[2] === group); return set && set[0][kind] ? `${{ variation: 'Variations', texture: 'Textures', growth: 'Growing ideas' }[group]}: ${set[0][kind][0].toLowerCase()}` : null; })(key.split('-')) };
 })();

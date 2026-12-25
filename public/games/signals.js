@@ -88,8 +88,8 @@ const SignalsGame = (() => {
   const questions = level => makeRounds(level).map(({ id, findSign, options }) => {
     const s = SIGNS[id];
     return {
-      skill: id, prompt: findSign ? `Find the sign: ${s.means.toLowerCase()}` : 'What does this sign tell you to do?', figure: findSign ? null : s.art, tool: s.hear && hearButton(id),
-      choices: options.map(o => findSign ? { html: SIGNS[o].art } : { text: SIGNS[o].means }), answer: options.indexOf(id), explain: `This is ${s.name}: ${s.means.toLowerCase()}.`,
+      skill: id, prompt: findSign ? `Find the sign: ${s.means[0].toLowerCase()}${s.means.slice(1)}` : 'What does this sign tell you to do?', figure: findSign ? null : s.art, tool: s.hear && hearButton(id),
+      choices: options.map(o => findSign ? { html: SIGNS[o].art } : { text: SIGNS[o].means }), answer: options.indexOf(id), explain: `This is ${s.name}: ${s.means[0].toLowerCase()}${s.means.slice(1)}.`,
     };
   });
   const start = (level, mission) => runQuiz(questions(level), mission);

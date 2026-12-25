@@ -1,10 +1,14 @@
 # White Sands Music Range
 
-A 3rd grade music course and an ear training section for grades 4 to 8, set among the dunes, rockets and radar dishes of White Sands, New Mexico.
+Music courses and ear training for grades 3 to 8, set among the dunes, rockets and radar dishes of White Sands, New Mexico.
 
-## The course
+## The courses
 
-Nine units of about four weeks each, then a final. Every unit has a short lesson, missions, and a 10-question check. A score of 700 out of 1,000 passes.
+There is one course for each grade from 3 to 8. Each has nine units of about four weeks, then a final. Every unit has a short lesson, missions, and a 10-question check. A score of 700 out of 1,000 passes.
+
+A teacher picks the class grade when making a class and can change it later. Students start in that grade and can open any other.
+
+### Grade 3
 
 | Unit | Weeks | Missions |
 | --- | --- | --- |
@@ -18,11 +22,27 @@ Nine units of about four weeks each, then a final. Every unit has a short lesson
 | 8. Classical Time Travel | 29 to 32 | Major and minor; Haydn, Mozart and Beethoven |
 | 9. Compose and Perform | 33 to 36 | Three songs of your own; a harder rhythm challenge |
 
-Units are never locked, so a teacher can change the order. The teacher page has a printable course guide with goals, a class activity for each unit, and suggested links to the National Core Arts Standards for grade 3. Games cannot score singing, moving or playing real instruments, so the class activities cover those.
+### Grades 4 to 8
 
-## Ear training, grades 4 to 8
+Every grade follows the same nine topics and goes deeper each year. The lessons are in `public/course-units.js`.
 
-Seven listening games, each with one level per grade, then a mixed 10-question workout for each grade (700 passes).
+| Topic | Grade 4 | Grade 5 | Grade 6 | Grade 7 | Grade 8 |
+| --- | --- | --- | --- | --- | --- |
+| 1. Beat and meter | 5/4, rests | Sixteenth note math | 6/8 | Simple and compound | Odd meters, cut time |
+| 2. Rhythm | Sixteenths | Eighths with sixteenths | Dotted quarters | Syncopation | Triplets, dotted eighths |
+| 3. Reading | Both staffs | Ledger lines | Sharps and flats | Major keys | Minor keys |
+| 4. Melody | Longer tunes | Tunes with leaps | Key of G | A minor | Blues scale |
+| 5. Expression | More speed words | Style and touch | Road map signs | Shades of loud and soft | Rubato, pizzicato and more |
+| 6. Instruments | Keyboards, guitars | Ensembles | Around the world | Science of sound | Voices and the studio |
+| 7. Harmony | Major and minor chords | Home and away | I, IV, V | Augmented chords, vi | Sevenths, modes, cadences |
+| 8. Form and history | Longer forms, Baroque | Song maps, the symphony | Variations, Romantic | Textures, ragtime, blues, jazz | Development, a music timeline |
+| 9. Composing | A motif | AABA song | Steps and leaps | A song in minor | Melody over chords |
+
+The grade levels are suggestions, not an official sequence. Units are never locked, so a teacher can change the order. The teacher page has a printable guide for each grade with goals, a class activity for each unit, and suggested links to the National Core Arts Standards. Games cannot score singing, moving or playing real instruments, so the class activities cover those.
+
+## Ear training, grades 3 to 8
+
+Seven listening games, each with one level per grade, then a mixed 10-question workout for each grade (700 passes). Grade 3 is a gentle start with fewer choices, and the table shows where each game goes from there.
 
 | Game | Grade 4 | Grade 5 | Grade 6 | Grade 7 | Grade 8 |
 | --- | --- | --- | --- | --- | --- |
@@ -42,18 +62,19 @@ Students can replay and slow down every sound, take a hint for half the points, 
 
 | Game | What students practice |
 | --- | --- |
+| **Note Launcher** | A first-person game: look around the dunes and launch notes at the card that fits what you read or hear |
 | **Countdown Rhythms** | Note and rest values, then playing patterns in time with the space bar |
 | **Beat Patrol** | Strong beats, time signatures and filling a measure |
 | **Radar Notes** | Naming notes on the treble and bass staffs |
 | **Echo Canyon** | Remembering a short tune and playing it back |
 | **Sky High** | Ear training: higher or lower, tune shapes, major or minor |
 | **Secret Signals** | What the signs in written music mean |
-| **Instrument Hangar** | The four families of the orchestra |
-| **Shape Shifters** | Form: AB, ABA, rondo, verse and refrain |
-| **Classical Time Capsule** | Famous works by Haydn, Mozart and Beethoven, and the music of the Classical period |
+| **Instrument Hangar** | The orchestra in grade 3, then other instruments, ensembles and how sound works |
+| **Shape Shifters** | Form, from AB and ABA to variations and textures |
+| **Classical Time Capsule** | Famous works by Haydn, Mozart and Beethoven in grade 3, then one period of music each year |
 | **Rocket Composer** | Writing short songs, which the teacher can play back |
 
-Each game has three levels. Each mission and unit check scores up to 1,000 points. A student's total adds up their best scores, so replaying can only help.
+Each game has three levels for grade 3 and one for each grade from 4 to 8, except Sky High, which is for grade 3 only. Each mission and unit check scores up to 1,000 points. A student's total adds up their best scores, so replaying can only help.
 
 ## Run it for a class
 
@@ -96,15 +117,16 @@ node server.js --set-password CLASSCODE "new password"
 - [Mutopia Project](https://www.mutopiaproject.org): A Little Night Music, Turkish March, Queen of the Night, Symphony No. 5, For Elise
 - [OpenScore String Quartets](https://github.com/OpenScore/StringQuartets): Haydn's Emperor Quartet
 
-The Surprise Symphony and Ode to Joy are melody only and were entered by hand.
+The Surprise Symphony and Ode to Joy are melody only and were entered by hand. So were the tunes in `public/games/more-works.js`, which grades 4 to 8 use to hear other periods.
 
 ## Code
 
 - `server.js`: web server and password hashing, no dependencies
 - `public/backend.js`: account, score and leaderboard rules, shared by the server and the one-device copy
 - `public/games/`: one file per game, except that `ear-games.js` holds all seven ear training games
-- `public/course.js` and `public/ear-course.js`: the 3rd grade course and the ear training section
-- `public/course.js`: the units, unit checks and course guide
+- `public/course.js`: the grade 3 units, and the unit checks, course map and guide for every grade
+- `public/course-units.js`: the units for grades 4 to 8
+- `public/ear-course.js`: the ear training section
 - `test/`: run with `npm test`
 
 Music symbols come from Bravura, and the typefaces are Bowlby One and Atkinson Hyperlegible. Their licenses are in `licenses/`. This is a fan-made classroom project and is not affiliated with the U.S. Army or White Sands Missile Range.

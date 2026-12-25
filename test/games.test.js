@@ -2,12 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 
-const context = vm.createContext({ document: {}, console, Object })
+const context = vm.createContext({ document: { createElement: () => ({ setAttribute() {}, addEventListener() {}, append() {} }) }, console, Object });
 context.window = context;
-;
-for (const f of ['glyphs.js', 'ui.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/songs.js', 'games/ear-games.js', 'games/works.js', 'games/more-works.js', 'games/composers.js', 'course-units.js', 'course.js', 'ear-course.js'])
+for (const f of ['glyphs.js', 'ui.js', 'audio.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/songs.js', 'games/ear-games.js', 'games/works.js', 'games/more-works.js', 'games/composers.js', 'games/launcher.js', 'course-units.js', 'course.js', 'ear-course.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public', f), 'utf8'), context);
-const { RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
+const { LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
 
 test('every rhythm pattern fills two four-beat measures', () => {
   for (const { parts, focus } of RhythmGame.levels) for (let i = 0; i < 300; i++) {
@@ -103,7 +102,7 @@ test('song goals can all be met, and an empty song meets none', () => {
   });
 });
 test('every course only points at missions that exist, and together they use every one', () => {
-  const games = { rhythm: RhythmGame, beats: BeatsGame, notes: NotesGame, echo: EchoGame, ears: EarsGame, signals: SignalsGame, instruments: InstrumentsGame, form: FormGame, composers: ComposersGame, compose: ComposeGame, ...Object.fromEntries(EarGames.list.map(g => [g.id, g])) };
+  const games = { rhythm: RhythmGame, beats: BeatsGame, notes: NotesGame, echo: EchoGame, ears: EarsGame, signals: SignalsGame, instruments: InstrumentsGame, form: FormGame, composers: ComposersGame, compose: ComposeGame, launcher: LauncherGame, ...Object.fromEntries(EarGames.list.map(g => [g.id, g])) };
   const used = new Set();
   for (const grade of Course.GRADES) {
     const { UNITS, check } = Course.of(grade);
@@ -129,6 +128,21 @@ test('hand-written questions have four different answers and a named skill', () 
       if (q.tune) assert.ok(WORKS.some(w => w.id === q.tune), q.tune);
     }
   }
+});
+test('launcher waves have one right card and a named skill', () => {
+  const named = key => [RhythmGame, NotesGame, SignalsGame, ...EarGames.list].some(g => g.skillName(key));
+  LauncherGame.levels.forEach((_, i) => {
+    for (let n = 0; n < 25; n++) {
+      const waves = LauncherGame.rounds(i + 1);
+      assert.equal(waves.length, 12);
+      for (const w of waves) {
+        assert.ok([3, 4].includes(w.cards.length), w.prompt); // the easiest listening waves have three
+        assert.equal(new Set(w.cards).size, w.cards.length, w.prompt);
+        assert.ok(w.cards[w.answer] && w.explain && named(w.skill), `${w.prompt} ${w.skill}`);
+        assert.ok(w.cards.every(c => /viewBox="0 0 [\d.]+ [\d.]+"/.test(c)));
+      }
+    }
+  });
 });
 test('harder songs can meet every goal, and an empty song meets none', () => {
   const songs = { 4: '1231123154301231', 5: '1231123154531231', 6: '1543234512345421', 7: '1236543512367531', 8: '1235465457253211' };

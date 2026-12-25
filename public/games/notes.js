@@ -131,6 +131,6 @@ const NotesGame = (() => {
     function record(name, right) { const s = skills[`${clefOf(level, rounds[round])}-${name}`] ||= [0, 0]; s[0] += right ? 1 : 0; s[1]++; }
     ask();
   }
-  return { id: 'notes', title: 'Radar Notes', blurb: 'Spot notes on the staff and name them, A to G.', levels: LEVELS, brief, questions, start, makeRounds,
+  return { id: 'notes', title: 'Radar Notes', blurb: 'Spot notes on the staff and name them, A to G.', levels: LEVELS, KEYS, signs, keyPicture, brief, questions, start, makeRounds,
     skillName: key => { const m = /^(treble|bass)-([A-G])(\d)$/.exec(key); return m ? `${m[2]}${m[3]} (${m[1]} clef)` : ({ 'sharps-flats': 'Sharps and flats', 'note-twins': 'Notes with two names', 'major-keys': 'Major key signatures', 'minor-keys': 'Minor key signatures', 'relative-keys': 'Relative keys' })[key] || null; } };
 })();
