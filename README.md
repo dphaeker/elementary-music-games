@@ -62,7 +62,7 @@ Students can replay and slow down every sound, take a hint for half the points, 
 
 | Game | What students practice |
 | --- | --- |
-| **Melody Defense** | A tower defense game on a metronome: read a famous melody, then spend coins on towers that fire in time with their note length. Towers that match the note lengths and letter names hit harder |
+| **Melody Defense** | One endless tower defense level on a metronome, for every grade: melodies keep coming, faster and tougher, and students spend coins on towers that fire in time with their note length. Towers hit harder when they match the length of a note |
 | **Chord Jam** | Playing the 1, 2, 4, 5 and 6 chords live, in time with 22 songs and 15 classical melodies. Later songs hide some chords, so students choose by ear |
 | **Note Launcher** | A first-person game: look around the dunes and launch notes at the card that fits what you read or hear |
 | **Countdown Rhythms** | Note and rest values, then playing patterns in time with the space bar |
@@ -76,7 +76,7 @@ Students can replay and slow down every sound, take a hint for half the points, 
 | **Classical Time Capsule** | Famous works by Haydn, Mozart and Beethoven in grade 3, then one period of music each year |
 | **Rocket Composer** | Writing short songs, which the teacher can play back |
 
-Each game has three levels for grade 3 and one for each grade from 4 to 8. Sky High is for grade 3 only, and Chord Jam has several songs for every grade. Each mission and unit check scores up to 1,000 points. A student's total adds up their best scores, so replaying can only help.
+Each game has three levels for grade 3 and one for each grade from 4 to 8. Sky High is for grade 3 only, Melody Defense is one level for everyone, and Chord Jam has several songs for every grade. Each mission and unit check scores up to 1,000 points. A student's total adds up their best scores, so replaying can only help.
 
 ## Run it for a class
 

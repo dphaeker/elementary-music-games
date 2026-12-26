@@ -112,7 +112,7 @@ async function sampleClass() {
     await Store.call('createClass', { className: 'Sample Class', teacherName: 'Sample Teacher', password: 'sample-class' });
     const { code } = await Store.call('me');
     const skill = { Ana: .95, Ben: .55, Cruz: .82, Dee: .7, Eli: .45, Fern: .88, Gus: .75, Hana: .9 };
-    const keys = { rhythm: ['quarter', 'half', 'eighth', 'quarter-rest'], notes: ['treble-C4', 'treble-E4', 'treble-G4', 'treble-D4'], echo: ['echo-2', 'echo-3', 'echo-4', 'echo-5'], ears: ['higher', 'lower', 'up-down', 'same'], beats: ['group-2', 'group-3', 'time-signature', 'fill-measure'], instruments: ['family-strings', 'family-brass', 'family-percussion', 'family-woodwind'], form: ['same-different', 'form-AB', 'form-ABA', 'form-ABACA'], jam: ['jam-1', 'jam-1', 'jam-5', 'jam-ear'], launcher: ['quarter', 'half', 'treble-G4', 'eighth'], defense: ['defense-length', 'defense-name', 'defense-length', 'defense-name'], compose: ['compose-1', 'compose-2', 'compose-3', 'compose-3'], check: ['unit-1', 'unit-2', 'quarter', 'half'], intervals: ['int-step', 'int-skip', 'int-P5', 'int-M3'], chords: ['chord-major', 'chord-major', 'chord-minor', 'chord-dim'], solfa: ['solfa-do', 'solfa-mi', 'solfa-so', 'solfa-fa'], dictation: ['rhythm-q', 'rhythm-ee', 'rhythm-r', 'rhythm-ssss'], melody: ['melody-4', 'melody-4', 'melody-5', 'melody-6'], scales: ['scale-home', 'scale-major', 'scale-minor', 'scale-pentatonic'], harmony: ['trail-change', 'trail-home', 'trail-away', 'trail-145'], workout: ['int-step', 'solfa-do', 'scale-home', 'rhythm-ee'], signals: ['p', 'f', 'mf', 'decrescendo'], composers: ['mozart', 'haydn', 'beethoven', 'instruments'] };
+    const keys = { rhythm: ['quarter', 'half', 'eighth', 'quarter-rest'], notes: ['treble-C4', 'treble-E4', 'treble-G4', 'treble-D4'], echo: ['echo-2', 'echo-3', 'echo-4', 'echo-5'], ears: ['higher', 'lower', 'up-down', 'same'], beats: ['group-2', 'group-3', 'time-signature', 'fill-measure'], instruments: ['family-strings', 'family-brass', 'family-percussion', 'family-woodwind'], form: ['same-different', 'form-AB', 'form-ABA', 'form-ABACA'], jam: ['jam-1', 'jam-1', 'jam-5', 'jam-ear'], launcher: ['quarter', 'half', 'treble-G4', 'eighth'], defense: ['defense-length', 'defense-length', 'defense-length', 'defense-length'], compose: ['compose-1', 'compose-2', 'compose-3', 'compose-3'], check: ['unit-1', 'unit-2', 'quarter', 'half'], intervals: ['int-step', 'int-skip', 'int-P5', 'int-M3'], chords: ['chord-major', 'chord-major', 'chord-minor', 'chord-dim'], solfa: ['solfa-do', 'solfa-mi', 'solfa-so', 'solfa-fa'], dictation: ['rhythm-q', 'rhythm-ee', 'rhythm-r', 'rhythm-ssss'], melody: ['melody-4', 'melody-4', 'melody-5', 'melody-6'], scales: ['scale-home', 'scale-major', 'scale-minor', 'scale-pentatonic'], harmony: ['trail-change', 'trail-home', 'trail-away', 'trail-145'], workout: ['int-step', 'solfa-do', 'scale-home', 'rhythm-ee'], signals: ['p', 'f', 'mf', 'decrescendo'], composers: ['mozart', 'haydn', 'beethoven', 'instruments'] };
     let i = 0;
     for (const [name, level] of Object.entries(skill)) {
       await Store.call('joinClass', { code, name, pin: '1234', avatar: Object.keys(AVATAR_ART)[i++ % 8] });
@@ -133,7 +133,7 @@ const rank = total => RANKS.filter(([need]) => total >= need).pop()[1];
 
 let hubTab = null, viewGrade = null;
 // The arcade shows the levels made for one grade. A level can name its grade. If not, levels 1 to 3 are grade 3 and after that the level is the grade.
-const levelsFor = (g, grade) => g.levels.map((l, i) => [l, i + 1]).filter(([l, n]) => l.grade ? l.grade === grade : grade === 3 ? n <= 3 : n === grade);
+const levelsFor = (g, grade) => g.levels.map((l, i) => [l, i + 1]).filter(([l, n]) => l.grade ? l.grade === grade || l.grade === 'all' : grade === 3 ? n <= 3 : n === grade);
 function hub() {
   viewGrade ||= me.grade || 3; // the class grade, until the student looks at another one
   // Open the section where this student has the most points.
@@ -196,7 +196,7 @@ async function results(game, level, result, trail) {
   if (!guest) { try { await save(); } catch (e) { problem = e.message; } }
   const missed = Object.entries(result.skills).filter(([, [r, o]]) => r < o).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([k]) => skillName(k)).filter(Boolean).slice(0, 3);
   const y = 250 - points * 0.2, next = trail && trail.next();
-  const inOrder = Course.GRADES.flatMap(grade => levelsFor(game, grade)).map(([, n]) => n), after = inOrder[inOrder.indexOf(level) + 1];
+  const inOrder = Course.GRADES.flatMap(grade => levelsFor(game, grade)).map(([, n]) => n), after = game.levels[level - 1].grade !== 'all' && inOrder[inOrder.indexOf(level) + 1];
   const buttons = trail
     ? [next && !(next[0] === game.id && next[1] === level) && h('button', { class: 'go', onclick: () => briefing(GAMES.find(g => g.id === next[0]), next[1], trail) }, `Next: ${trail.label(next)}`), h('button', { onclick: () => mission(game, level, trail) }, 'Play again'), h('button', { onclick: trail.open }, trail.back), !next && h('button', { class: 'go', onclick: home }, trail.all)]
     : [h('button', { class: 'go', onclick: () => mission(game, level) }, 'Play again'), after && h('button', { onclick: () => briefing(game, after) }, 'Next level'), h('button', { onclick: home }, 'All missions')];
@@ -207,7 +207,7 @@ async function results(game, level, result, trail) {
   show(h('section', { class: 'panel result game' }, flight, h('div', { class: 'stack' }, h('h2', {}, points >= 950 ? 'Into orbit!' : points >= 800 ? 'What a launch!' : points >= 600 ? 'Good flight!' : 'Good try. Launch again!'),
     h('div', {}, h('div', { class: 'big' }, String(points)), h('p', {}, `points out of 1,000${isBest ? '. New personal best!' : ''}`)), stars(points),
     game.verdict && h('p', {}, h('b', {}, game.verdict(points, level))),
-    missed.length ? h('p', {}, `Practice next: ${missed.join(', ')}.`) : h('p', {}, 'You got everything right.'),
+    missed.length ? h('p', {}, `Practice next: ${missed.join(', ')}.`) : points >= 1000 && h('p', {}, 'You got everything right.'),
     guest ? h('p', { class: 'soft' }, 'Guest scores are not saved.') : !problem && h('p', { class: 'soft' }, 'Your teacher can see this score.'), retry,
     h('div', { class: 'row' }, buttons))), resetRocket);
   if (points >= 600) { Sound.fanfare(); launchRocket(); }

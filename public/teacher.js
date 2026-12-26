@@ -58,7 +58,7 @@ const Teacher = (() => {
         h('div', { class: 'stack' }, h('h3', {}, 'Skills, weakest first'), Object.keys(s.skills).length ? bars(Object.entries(s.skills).sort((a, b) => percent(a[1]) - percent(b[1])).slice(0, 8)) : h('p', {}, 'No missions played yet.')),
         h('div', { class: 'stack' }, h('h3', {}, 'Latest missions'), h('div', {}, s.attempts.slice(-8).reverse().map(a => {
           const g = GAMES.find(x => x.id === a.game);
-          return h('p', {}, `${day(a.at)}: ${g.title}, ${g.levels[a.level - 1].title}, ${Math.round(a.points / 10)}% `, a.tune && h('button', { class: 'link', onclick: () => ComposeGame.play(ComposeGame.parse(a.tune), a.level) }, 'Play their song'));
+          return h('p', {}, `${day(a.at)}: ${g.title}, ${g.levels[a.level - 1]?.title || 'older version'}, ${Math.round(a.points / 10)}% `, a.tune && h('button', { class: 'link', onclick: () => ComposeGame.play(ComposeGame.parse(a.tune), a.level) }, 'Play their song'));
         })))),
       h('div', { class: 'row' },
         h('button', { onclick: () => ask({ title: `New PIN for ${s.name}`, fields: [{ id: 'pin', label: 'New 4-number PIN', inputmode: 'numeric', maxlength: 4, required: true }], action: 'Save PIN', onSave: async v => { await Store.call('updateStudent', { id: s.id, pin: v.pin }); say('PIN changed.'); } }) }, 'Reset PIN'),

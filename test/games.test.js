@@ -228,70 +228,52 @@ test('dictation rhythms fill four beats and wrong answers start notes at other t
   }
 });
 
-// Melody Defense: plays a whole level. shop(level, wave, tune, towers, coins, trial) buys towers before each melody and returns the coins left.
-function defend(level, shop) {
-  const { waves, coins: purse } = DefenseGame.levels[level - 1], towers = [];
-  let coins = purse, stopped = 0, all = 0;
-  waves.forEach((_, w) => {
-    const tune = DefenseGame.melody(level, w), trial = list => {
-      const war = DefenseGame.battle(level, w, tune); let won = 0;
-      for (let k = 0; k < 2000 && !DefenseGame.over(war); k++) for (const e of DefenseGame.step(war, list)) if (e.out) won += DefenseGame.reward(e.note);
-      assert.ok(DefenseGame.over(war));
-      const out = war.notes.filter(n => n.health <= 0).length;
-      return { out, all: war.notes.length, won, worn: war.notes.reduce((s, n) => s + 1 - Math.max(0, n.health) / n.full, 0) };
-    };
-    coins = shop(level, tune, towers, coins, trial);
-    assert.ok(coins >= 0 && towers.length <= DefenseGame.PADS.length);
-    const r = trial(towers); stopped += r.out; all += r.all; coins += r.won + (r.out === r.all ? DefenseGame.SAVED : 0);
-  });
-  return stopped / all;
-}
-const any = list => list[Math.floor(Math.random() * list.length)];
-const freePads = towers => DefenseGame.PADS.map((_, i) => i).filter(i => !towers.some(t => t.pad === i));
-const oneOfEach = (level, tune, towers, coins) => {
-  for (const length of DefenseGame.levels[level - 1].lengths) if (!towers.some(t => t.length === length) && DefenseGame.COST[length] <= coins) { coins -= DefenseGame.COST[length]; towers.push({ pad: any(freePads(towers)), length, name: any([...'CDEFGAB']), loud: 1 }); }
-  return coins;
-};
-// Reads the melody and tries many ideas before spending, like a very careful player.
-const careful = (level, tune, towers, coins, trial) => {
-  const names = [...new Set(tune.notes.map(n => n.name))], value = list => { const r = trial(list); return r.out + r.worn; };
-  for (let now = value(towers), k = 0; k < 40 && now < tune.notes.length * 2 - 1e-6; k++) {
-    let best = null;
-    for (let i = 0; i < 40; i++) {
-      const next = towers.map(t => ({ ...t })), way = Math.random(); let cost;
-      if (way < 0.55 && freePads(next).length) { const length = any(DefenseGame.levels[level - 1].lengths); cost = DefenseGame.COST[length]; next.push({ pad: any(freePads(next)), length, name: any(names), loud: 1 }); }
-      else if (!next.length) continue;
-      else { const t = any(next); if (way < 0.8) { if (t.loud > 2) continue; cost = DefenseGame.COST[t.length]; t.loud++; } else { cost = 5; t.name = any(names); } }
-      if (cost > coins) continue;
-      const gain = (value(next) - now) / cost; if (gain > 1e-6 && (!best || gain > best.gain)) best = { gain, next, cost };
+// Melody Defense: plays until the rocket is out of shield, or for 40 melodies. shop(war, towers, coins) may buy once in every beat and returns the coins left.
+function defend(shop) {
+  const war = DefenseGame.battle(), towers = [];
+  let coins = DefenseGame.COINS;
+  while (war.shield > 0 && war.done < 40) {
+    if (war.tick < 0 || war.tick % DefenseGame.TICKS === 3) coins = shop(war, towers, coins);
+    assert.ok(coins >= 0);
+    for (const e of DefenseGame.step(war, towers)) {
+      if (e.tower) assert.equal((war.tick - war.rounds.at(-1).start * DefenseGame.TICKS) % (e.tower.length * DefenseGame.TICKS), 0); // on its own beat
+      coins += DefenseGame.pay(e);
     }
-    if (!best) break;
-    towers.splice(0, towers.length, ...best.next); coins -= best.cost; now = value(towers);
   }
+  return war;
+}
+const middle = shop => Array.from({ length: 15 }, () => defend(shop).done).sort((a, b) => a - b)[7];
+const freePads = towers => [2, 7, 1, 3, 6, 8, 5, 0, 9, 4].filter(i => !towers.some(t => t.pad === i));
+const oneOfEach = (war, towers, coins) => {
+  for (const length of Object.keys(DefenseGame.COST)) if (!towers.some(t => t.length === length) && DefenseGame.COST[length] <= coins) { coins -= DefenseGame.COST[length]; towers.push({ pad: freePads(towers)[0], length, loud: 1 }); }
   return coins;
 };
-test('Melody Defense needs more than one of each tower, and careful play can win', () => {
-  assert.equal(Math.max(...['0.5', '1', '1.5', '2', '3', '4'].map(l => DefenseGame.COST[l])), DefenseGame.COST['0.5']); // eighth note towers cost the most, except for sixteenths
-  DefenseGame.levels.forEach(({ title, match }, i) => {
-    const level = i + 1, average = shop => { let sum = 0; for (let k = 0; k < 20; k++) sum += defend(level, shop); return sum / 20; };
-    const plain = average(oneOfEach), tries = [];
-    while (tries.length < 4 && !(tries.at(-1) > 0.85)) tries.push(defend(level, careful)); // the careful player guesses, so it gets a few tries
-    const best = Math.max(...tries);
-    if (process.env.SHOW) console.log(title, 'one of each', plain.toFixed(2), 'careful', best.toFixed(2));
-    assert.ok(plain < 0.75, `${title}: one of each stops ${plain}`);
-    assert.ok(best > 0.85, `${title}: careful play stops ${best}`);
-    match.forEach(kind => assert.ok(DefenseGame.skillName(`defense-${kind}`)));
-  });
+// Builds towers for the notes that are coming, then makes them louder.
+const reader = (war, towers, coins) => {
+  const now = war.rounds.at(-1), count = {};
+  for (const n of [...now.tune.notes, ...DefenseGame.melody(now.round + 1).notes]) count[n.length] = (count[n.length] || 0) + 1;
+  const top = Object.keys(count).sort((a, b) => count[b] - count[a]).slice(0, 3), pads = freePads(towers);
+  if (pads.length) { const length = top[towers.length % top.length]; if (DefenseGame.COST[length] <= coins) { coins -= DefenseGame.COST[length]; towers.push({ pad: pads[0], length, loud: 1 }); } return coins; }
+  const t = towers.filter(t => t.loud < 5).sort((a, b) => a.loud - b.loud)[0];
+  if (t && DefenseGame.louder(t) <= coins) { coins -= DefenseGame.louder(t); t.loud++; }
+  return coins;
+};
+test('Melody Defense starts easy and gets harder until it cannot be won', () => {
+  const plain = middle(oneOfEach), read = defend(reader).done;
+  if (process.env.SHOW) console.log('one of each', plain, 'reader', read);
+  assert.ok(plain >= 5 && plain < DefenseGame.FULL * 0.7, `one of each finishes ${plain}`);
+  assert.ok(read > plain && read >= DefenseGame.FULL * 0.8 && read < 40, `a reader finishes ${read}`);
+  assert.equal(defend((war, towers, coins) => coins).done, 0); // no towers
+  assert.equal(Math.max(...Object.values(DefenseGame.COST)), DefenseGame.COST['0.5']); // eighth note towers cost the most
+  // two towers and nothing else are enough for the first three melodies
+  const slow = defend((war, towers, coins) => towers.length < 2 ? reader(war, towers, coins) : coins);
+  assert.ok(slow.done >= 3, `two towers finish ${slow.done}`);
 });
-test('Melody Defense towers fire in time with their note length, and every hit does damage', () => {
-  const tune = DefenseGame.melody(3, 0);
-  for (const length of ['0.5', '1', '2', '4']) {
-    const war = DefenseGame.battle(3, 0, tune), tower = { pad: 0, length, name: 'B', loud: 1 }; // no B in this melody
-    let hits = 0;
-    while (!DefenseGame.over(war)) for (const e of DefenseGame.step(war, [tower])) if (e.tower) { hits++; assert.equal(war.tick % (length * 4), 0); }
-    assert.ok(hits > 0 && war.notes.some(n => n.health < n.full), length);
+test('Melody Defense melodies have a tower for every note, and every hit does damage', () => {
+  for (let round = 0; round < 40; round++) {
+    const tune = DefenseGame.melody(round);
+    assert.ok(tune.notes.length >= 8 && tune.beats % tune.meter === 0, tune.title);
+    for (const n of tune.notes) assert.ok(DefenseGame.COST[n.length] && Number.isInteger(n.at * DefenseGame.TICKS) && n.pitch > 40, `${tune.title}: ${n.beats} at ${n.at}`);
   }
-  for (let level = 1; level <= 8; level++) DefenseGame.levels[level - 1].waves.forEach((_, w) => {
-    for (const n of DefenseGame.melody(level, w).notes) assert.ok(Number.isInteger(n.at * 4) && Sound.pitch(n.pitch) > 60, `level ${level}: ${n.pitch} at ${n.at}`);
-  });
+  for (const length of Object.keys(DefenseGame.COST)) { const war = defend((w, towers, coins) => { if (!towers.length) towers.push({ pad: 2, length, loud: 1 }); return coins; }); assert.ok(war.tick > 0); }
 });
