@@ -4,9 +4,9 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 
 const context = vm.createContext({ document: { createElement: () => ({ setAttribute() {}, addEventListener() {}, append() {} }) }, console, Object });
 context.window = context;
-for (const f of ['glyphs.js', 'ui.js', 'audio.js', 'games/rhythm.js', 'notation.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/songs.js', 'games/ear-games.js', 'games/works.js', 'games/more-works.js', 'games/composers.js', 'games/launcher.js', 'games/jam-songs.js', 'games/jam.js', 'games/defense.js', 'course-units.js', 'course.js', 'ear-course.js'])
+for (const f of ['glyphs.js', 'ui.js', 'audio.js', 'games/rhythm.js', 'notation.js', 'workshop.js', 'games/beats.js', 'games/instruments.js', 'games/form.js', 'games/compose.js', 'games/notes.js', 'games/echo.js', 'games/ears.js', 'games/signals.js', 'games/songs.js', 'games/ear-games.js', 'games/works.js', 'games/more-works.js', 'games/composers.js', 'games/launcher.js', 'games/jam-songs.js', 'games/jam.js', 'games/defense.js', 'course-units.js', 'course.js', 'ear-course.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public', f), 'utf8'), context);
-const { DefenseGame, Sound, JamGame, JAM_SONGS, LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ DefenseGame, Sound, JamGame, JAM_SONGS, LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
+const { Workshop, DefenseGame, Sound, JamGame, JAM_SONGS, LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE } = vm.runInContext('({ Workshop, DefenseGame, Sound, JamGame, JAM_SONGS, LauncherGame, RhythmGame, NotesGame, BeatsGame, InstrumentsGame, FormGame, ComposeGame, Course, EarGames, EarCourse, SONGS, EchoGame, EarsGame, SignalsGame, ComposersGame, WORKS, PEOPLE })', context);
 
 test('every rhythm pattern fills two four-beat measures', () => {
   for (const { parts, focus } of RhythmGame.levels) for (let i = 0; i < 300; i++) {
@@ -299,4 +299,58 @@ test('Melody Defense melodies have a tower for every note, and every hit does da
     for (const n of tune.notes) assert.ok(DefenseGame.COST[n.length] && Number.isInteger(n.at * DefenseGame.TICKS) && n.pitch > 40, `${tune.title}: ${n.beats} at ${n.at}`);
   }
   for (const length of Object.keys(DefenseGame.COST)) { const war = defend((w, towers, coins) => { if (!towers.length) towers.push({ pad: 2, length, loud: 1 }); return coins; }); assert.ok(war.tick > 0); }
+});
+
+const played = () => [NotesGame, BeatsGame, EarsGame, SignalsGame, InstrumentsGame, FormGame, ComposersGame, ...EarGames.list, EarCourse.workout];
+const nameOfSkill = key => [RhythmGame, ...played()].map(g => g.skillName(key)).find(Boolean);
+const goodSound = phrase => phrase.every(([n, at, length, volume = 0.3]) => [].concat(n).every(x => x === 'tick' || typeof x === 'string' || (Number.isFinite(x) && x > 20 && x < 110)) && Number.isFinite(at) && at >= -0.1 && length >= 0 && volume >= 0);
+test('every mission is played: each task starts unsolved, can be solved and names its skill', () => {
+  for (const g of played()) for (let level = 1; level <= g.levels.length; level++) for (let i = 0; i < 25; i++) {
+    const tasks = g.tasks(level), where = `${g.id} level ${level}`;
+    assert.ok(tasks.length >= 2 && tasks.length <= 9, `${where}: ${tasks.length} tasks`);
+    for (const t of tasks) {
+      const b = t.board, type = Workshop.TYPES[b.type], about = `${where}: ${t.prompt} ${JSON.stringify(b).slice(0, 400)}`;
+      assert.ok(type, about);
+      assert.equal(type.mark(b, type.solved(b)), 1, about);
+      assert.ok([t.skill, ...(t.skills || [])].every(k => /^[a-z0-9-]{1,30}$/i.test(k) && nameOfSkill(k)), `${about} ${t.skill} ${t.skills}`);
+      assert.ok(!/undefined|NaN|null/.test([t.prompt, t.explain, t.hint, t.tip, t.fact].filter(x => x !== undefined).join(' ')), about);
+      if (t.hear) assert.ok(goodSound(t.hear) && t.hear.length, about);
+      if (type.run) continue;
+      const first = type.first(b);
+      assert.ok(type.mark(b, first) < 1 || !type.ready(b, first), about);
+      assert.ok(type.ready(b, type.solved(b)), about);
+      assert.ok(goodSound(type.sound(b, type.solved(b))) , about);
+      assert.ok(t.hint, about);
+    }
+  }
+});
+test('landing games name a pad and a skill for every item', () => {
+  for (const g of played()) for (let level = 1; level <= g.levels.length; level++) for (let i = 0; i < 10; i++)
+    for (const { board } of g.tasks(level)) if (board.type === 'drop') for (const x of board.items) {
+      assert.ok(board.pads.some(p => p.id === x.to) && nameOfSkill(x.skill) && x.explain, JSON.stringify(x).slice(0, 200));
+      if (x.phrase) assert.ok(goodSound(x.phrase) && x.phrase.length);
+    }
+});
+test('drumming: steady hits score, mashing does not', () => {
+  const strong = [2, 4, 6, 8];
+  assert.equal(Workshop.judgeDrums(strong, [], [2.05, 3.95, 6, 8.1], 0.2).score, 1);
+  assert.equal(Workshop.judgeDrums(strong, [], [], 0.2).score, 0);
+  assert.equal(Workshop.judgeDrums(strong, [], Array.from({ length: 30 }, (_, i) => 1.5 + i * 0.25), 0.2).score, 0);
+});
+test('key signature scales and staff places sound right', () => {
+  assert.equal(Workshop.midiOf(Workshop.placeOf('C4')), 60);
+  assert.equal(Workshop.midiOf(Workshop.placeOf('B3')), 59);
+  for (const level of [7, 8]) for (const { board, skill } of NotesGame.tasks(level)) {
+    const tune = board.sound(board.answer).map(n => n[0]), steps = tune.map(n => n - tune[0]);
+    assert.deepEqual(steps, skill === 'major-keys' ? [0, 2, 4, 5, 7, 9, 11, 12] : [0, 2, 3, 5, 7, 8, 10, 12], skill);
+  }
+});
+test('the tune a student hears matches the answer on the board', () => {
+  const game = id => EarGames.list.find(g => g.id === id), notes = p => p.filter(n => n[0] !== 'tick').flatMap(n => [].concat(n[0]));
+  for (let level = 1; level <= 6; level++) for (let i = 0; i < 20; i++) {
+    for (const t of game('melody').tasks(level)) assert.deepEqual(notes(t.hear), notes(Workshop.TYPES.staff.sound(t.board, Workshop.TYPES.staff.solved(t.board))));
+    for (const t of game('intervals').tasks(level)) assert.deepEqual(notes(t.hear).slice(-2).join(), t.board.answer.map(k => t.board.keys[k].notes).join(), t.prompt);
+    for (const t of game('solfa').tasks(level)) assert.deepEqual(notes(t.hear).slice(5), t.board.answer.map(k => t.board.keys[k].notes));
+    for (const t of game('chords').tasks(level)) assert.deepEqual(notes(t.hear).slice(-t.board.answer.length), t.board.answer.map(k => t.board.keys[k].notes));
+  }
 });

@@ -14,6 +14,7 @@ const EarsGame = (() => {
     major: [['C4', 'E4', 'G4', 'C5'], ['F4', 'A4', 'C5', 'F5'], ['G4', 'B4', 'D5', 'G5'], ['D4', 'F#4', 'A4', 'D5']],
     minor: [['C4', 'Eb4', 'G4', 'C5'], ['F4', 'Ab4', 'C5', 'F5'], ['G4', 'Bb4', 'D5', 'G5'], ['D4', 'F4', 'A4', 'D5']],
   };
+  const MIDI = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79], between = (low, high) => low + Math.floor(Math.random() * (high - low + 1));
   const line = names => names.map((n, i) => [n, i * 0.42, 0.45]);
   const chord = ([a, b, c, d]) => [[a, 0, 0.4], [b, 0.35, 0.4], [c, 0.7, 0.4], [d, 1.05, 0.5], [[a, b, c, d], 1.7, 1.5, 0.14]];
   const play = phrase => { Sound.start(); Sound.stop(); Sound.phrase(phrase); };
@@ -30,8 +31,8 @@ const EarsGame = (() => {
       () => Object.entries(SHAPES).map(([id, s]) => example(s.name, line(s.steps.map(n => SCALE[n])), shapePicture(id))),
       () => [example('Major sounds bright', chord(CHORDS.major[0])), example('Minor sounds darker', chord(CHORDS.minor[0]))],
     ][level - 1]();
-    return h('div', { class: 'stack' }, h('p', {}, ['You will hear two notes. Is the second one higher, lower or the same?', 'You will hear five notes. Pick the picture that moves the same way.', 'You will hear a chord, first one note at a time and then all together. Is it major or minor?'][level - 1]),
-      h('div', { class: 'cards' }, examples), h('p', {}, 'Turn your sound on and try the examples. Then answer 10 questions. You can play each one as often as you like.'));
+    return h('div', { class: 'stack' }, h('p', {}, ['Your rocket flies with the music. After each new note, steer up if it is higher, down if it is lower, and straight on if it is the same.', 'You will hear five notes. Draw how the tune moves.', 'You will hear a chord. Slide the middle note of your own chord until it sounds the same, then say if it is major or minor.'][level - 1]),
+      h('div', { class: 'cards' }, examples), h('p', {}, level === 1 ? 'Turn your sound on and try the examples. The jumps start wide and get smaller.' : 'Turn your sound on and try the examples. You get three tries at each one, and you can play it as often as you like.'));
   }
 
   function makeRounds(level) {
@@ -58,6 +59,26 @@ const EarsGame = (() => {
       explain: level === 1 ? (kind === 'same' ? 'Both notes were the same.' : `The second note was ${kind}.`) : level === 2 ? `This tune: ${SHAPES[kind].name.toLowerCase()}.` : `It was ${kind}. ${kind === 'major' ? 'Major chords sound bright.' : 'Minor chords sound darker.'}`,
     };
   });
-  const start = (level, mission) => runQuiz(questions(level), mission);
-  return { id: 'ears', title: 'Sky High', blurb: 'Use your ears. Is the music going up or down?', levels: LEVELS, brief, questions, start, makeRounds, SCALE, skillName: key => NAMES[key] || null };
+  const TASKS = [
+    () => [6, 5, 4, 3].map((wide, i) => { // the widest jump in each flight
+      const notes = [between(3, 8)];
+      while (notes.length < 7) { const by = pick([0, wide, wide, -wide, -wide, -1, 1].slice(0, i > 1 ? 7 : 5)), to = notes.at(-1) + by; if (to >= 0 && to < SCALE.length) notes.push(to); }
+      return { skill: 'higher', prompt: `Flight ${i + 1} of 4: fly by ear`, explain: '', board: { type: 'fly', notes: notes.map(n => MIDI[n]), gap: 3.5 } };
+    }),
+    () => Workshop.cycle(Object.keys(SHAPES), 8).map(kind => {
+      const { steps, name } = SHAPES[kind], from = between(0, SCALE.length - 5), sound = s => line(s.shape.map(v => SCALE[from + v])), rest = steps[0] === 2 ? 0 : 2;
+      return { skill: kind, prompt: 'Draw the tune you hear', hint: 'Sing the tune. Does your hand move up or down?', hear: sound({ shape: steps }), explain: `${name}.`,
+        tip: 'Drag across the grid to draw. The first dot is set for you.', board: { type: 'paint', lanes: [{ id: 'shape', name: 'Your tune', plain: true, dots: true, rows: ['Low', '', 'Middle', '', 'High'], start: [steps[0], rest, rest, rest, rest], locked: [true] }], answer: { shape: steps }, sound } };
+    }),
+    () => Workshop.cycle(['major', 'minor'], 8).map((kind, i) => {
+      const root = between(57, 65), notes = m => [root, root + 2 + m, root + 7], rolled = c => [...c.map((n, j) => [n, j * 0.4, 0.45]), [c, 1.3, 1.5, 0.16]];
+      return { skill: kind, prompt: 'Match the chord', hint: 'Play yours, then the other one. Hum the middle note. Is yours too high or too low?', hear: rolled(notes(kind === 'major' ? 2 : 1)), explain: `It is ${kind}. ${kind === 'major' ? 'Major chords sound bright.' : 'Minor chords sound darker. The middle note is one half step lower.'}`,
+        board: { type: 'mix', start: { middle: i % 2 ? 0 : 3, name: null }, answer: { middle: kind === 'major' ? 2 : 1, name: kind === 'major' ? 0 : 1 }, sound: s => rolled(notes(s.middle)),
+          controls: [{ id: 'middle', label: 'Middle note', slider: true, options: ['Lowest', 'Low', 'High', 'Highest'] }, { id: 'name', label: 'It sounds', options: ['Major', 'Minor'] }],
+          view: s => svg(300, 130, [[0, '#1d74b8'], [2 + s.middle, '#d5331f'], [7, '#1d74b8']].map(([n, c]) => `<rect x="60" y="${106 - n * 13}" width="180" height="15" rx="7" fill="${c}"/>`).join(''), 'Your chord has three notes. The middle one moves.') } };
+    }),
+  ];
+  const tasks = level => TASKS[level - 1]();
+  const start = (level, mission) => Workshop.run(tasks(level), mission);
+  return { id: 'ears', title: 'Sky High', blurb: 'Steer a rocket by ear, draw tunes and tune chords.', levels: LEVELS, brief, questions, tasks, start, makeRounds, SCALE, skillName: key => NAMES[key] || null };
 })();

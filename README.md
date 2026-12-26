@@ -42,7 +42,7 @@ The grade levels are suggestions, not an official sequence. Units are never lock
 
 ## Ear training, grades 3 to 8
 
-Seven listening games, each with one level per grade, then a mixed 10-question workout for each grade (700 passes). Grade 3 is a gentle start with fewer choices, and the table shows where each game goes from there.
+Seven listening games, each with one level per grade, then a mixed workout for each grade (700 passes). Students answer by playing or building: notes on pads, tunes on a staff, rhythms with note blocks. Grade 3 is a gentle start, and the table shows where each game goes from there.
 
 | Game | Grade 4 | Grade 5 | Grade 6 | Grade 7 | Grade 8 |
 | --- | --- | --- | --- | --- | --- |
@@ -51,12 +51,12 @@ Seven listening games, each with one level per grade, then a mixed 10-question w
 | Do Re Mi Relay | Do, mi, so | Do to so | Whole scale | Three-note patterns | Four-note patterns in minor |
 | Rhythm Detective | Quarters, eighths, rests | Sixteenths, dotted halves | Eighth and sixteenth mixes | Dotted quarters, syncopation | Triplets, dotted eighths |
 | Melody Match | Three notes | Four notes | Five notes | Six notes with leaps | Six notes in A minor |
-| Scale Station | Did the tune come home? | Major or minor | Add pentatonic | Add harmonic minor | Four modes |
+| Scale Station | Bring the tune home | Major or minor | Add pentatonic | Add harmonic minor | Four modes |
 | Chord Trail | When the chord changes | Home or away | I, IV, V | Add vi | Cadences |
 
 Interval Rangers teaches each interval with a song that starts with it, such as the NBC chimes for a major 6th (`public/games/songs.js`). Full openings are played only for tunes in the public domain. For newer music, only the two notes that make the interval are played. Song and brand names belong to their owners and are used only to identify the music.
 
-Students can replay and slow down every sound, take a hint for half the points, and compare a wrong answer with the right one. All sounds are generated in the browser from the question itself, so questions change every time. The grade levels are suggestions, not an official sequence. The teacher page has a printable ear training guide.
+Students can replay and slow down every sound and play their own answer to compare. All sounds are generated in the browser, so tasks change every time. The grade levels are suggestions, not an official sequence. The teacher page has a printable ear training guide.
 
 ## The games
 
@@ -65,16 +65,18 @@ Students can replay and slow down every sound, take a hint for half the points, 
 | **Melody Defense** | One endless tower defense level on a metronome, for every grade: melodies keep coming, faster and tougher, and students spend coins on towers that fire in time with their note length. Towers hit harder when they match the length of a note |
 | **Chord Jam** | Playing the 1, 2, 4, 5 and 6 chords live, in time with 22 songs and 15 classical melodies. Later songs hide some chords, so students choose by ear |
 | **Note Launcher** | A first-person hunting game: walk around inside a giant ring of staff while a melody writes itself on it, and launch notes at the right ones only (one note length, one letter, the forte notes, the home note of the key) |
-| **Countdown Rhythms** | Note and rest values, then playing patterns in time with the space bar |
-| **Beat Patrol** | Strong beats, time signatures and filling a measure |
-| **Radar Notes** | Naming notes on the treble and bass staffs |
+| **Countdown Rhythms** | Playing note and rest patterns in time with the space bar |
+| **Beat Patrol** | Drum the strong beats, then load note blocks until a measure is full |
+| **Radar Notes** | Write notes on the staff to spell words, then sharps, flats and key signatures |
 | **Echo Canyon** | Remembering a short tune and playing it back |
-| **Sky High** | Ear training: higher or lower, tune shapes, major or minor |
-| **Secret Signals** | What the signs in written music mean |
-| **Instrument Hangar** | The orchestra in grade 3, then other instruments, ensembles and how sound works |
-| **Shape Shifters** | Form, from AB and ABA to variations and textures |
-| **Classical Time Capsule** | Famous works by Haydn, Mozart and Beethoven in grade 3, then one period of music each year |
+| **Sky High** | Steer a rocket by ear, draw a tune's shape, tune a chord to major or minor |
+| **Secret Signals** | Draw how loud, fast or long the notes are so the music follows a sign, and follow road maps |
+| **Instrument Hangar** | Land instruments in their families, fill the stage, tune strings, match sound waves, mix tracks |
+| **Shape Shifters** | Rebuild songs from sections, then make variations, mix layers and answer ideas |
+| **Classical Time Capsule** | Repair broken recordings and land famous works with their composer or period |
 | **Rocket Composer** | Writing short songs, which the teacher can play back |
+
+Missions are played, not picked from a list. Most of them run on shared boards in `public/workshop.js`: each game describes its tasks as data (`tasks(level)`), and the workshop draws the board, plays it and scores it. A board can be checked three times, worth 100, 70 and 40 percent. Multiple-choice questions are used only for the unit checks (`questions(level)`).
 
 Each game has three levels for grade 3 and one for each grade from 4 to 8. Sky High is for grade 3 only, Melody Defense is one level for everyone, and Chord Jam has several songs for every grade. Each mission and unit check scores up to 1,000 points. A student's total adds up their best scores, so replaying can only help.
 

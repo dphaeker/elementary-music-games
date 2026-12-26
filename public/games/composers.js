@@ -132,22 +132,23 @@ const ComposersGame = (() => {
     if (ERAS[level]) {
       const player = workPlayer(), works = level === 8 ? ['jupiter', 'gymno', 'swan', 'nacht', 'spring', 'entertainer'].map(work) : WORKS.filter(w => w.era === ERAS[level].era);
       player.load(works[0]);
-      return h('div', { class: 'stack' }, h('p', {}, ERAS[level].text), player.el, workButtons(player, works), h('p', {}, 'Play each one before you begin. Next you will answer 10 questions, and some of them ask you to listen.'));
+      return h('div', { class: 'stack' }, h('p', {}, ERAS[level].text), player.el, workButtons(player, works), h('p', {}, `Play each one before you begin. You will repair broken recordings and ${level === 5 ? 'put the parts of a symphony in order' : 'land music in the right period'}.`), Workshop.notes(ERAS[level].bank));
     }
     if (level === 1) {
       const player = workPlayer();
       player.load(work('nacht'));
-      return h('div', { class: 'stack' }, h('p', {}, 'Play the famous works by these three composers. Watch the notes go by, then see what you remember.'), player.el,
+      return h('div', { class: 'stack' }, h('p', {}, 'Play the famous works by these three composers and watch the notes go by. Then each work comes down by parachute, and you land it with its composer.'), player.el,
         h('div', { class: 'cards people' }, Object.entries(PEOPLE).map(([id, p]) => h('div', { class: 'card' }, h('div', { html: portrait(id) }),
           h('div', { class: 'stack tight' }, h('h3', {}, p.name), h('p', { class: 'soft small' }, p.years), h('p', { class: 'small' }, p.facts), workButtons(player, WORKS.filter(w => w.composer === id)))))));
     }
     if (level === 2) return h('div', { class: 'stack' },
       h('div', { class: 'figure', html: svg(720, 130, `<path d="M10 60h700" stroke="#14264a" stroke-width="4"/>${[['Baroque', 10, 225, '#a8dced', '1600'], ['Classical', 240, 235, '#ffc929', '1750'], ['Romantic', 480, 230, '#f3b7a9', '1820']].map(([n, x, w, c, y]) => `<rect x="${x}" y="24" width="${w}" height="54" rx="6" fill="${c}" stroke="#14264a" stroke-width="2.500"/><text x="${x + w / 2}" y="60" text-anchor="middle" font-family="Bowlby One,Impact,sans-serif" font-size="24" fill="#14264a">${n}</text><text x="${x}" y="108" font-family="Atkinson,sans-serif" font-weight="700" font-size="20" fill="#14264a">about ${y}</text>`).join('')}`, 'Timeline: Baroque from about 1600, Classical from about 1750, Romantic from about 1820') }),
       h('p', {}, 'The Classical period lasted from about 1750 to 1820. Composers wrote clear, balanced tunes. The new piano could play soft and loud, and the orchestra grew, with strings as its biggest family.'),
-      h('p', {}, 'They wrote symphonies for orchestra and string quartets for 2 violins, a viola and a cello. An opera tells a story with singing.'));
+      h('p', {}, 'They wrote symphonies for orchestra and string quartets for 2 violins, a viola and a cello. An opera tells a story with singing.'),
+      h('p', {}, 'You will put the periods in order, land clues in the right one and bring players on stage.'));
     const player = workPlayer();
     player.load(work('fifth'));
-    return h('div', { class: 'stack' }, h('p', {}, 'Turn your sound on. Try these famous works before you begin.'), player.el, workButtons(player, WORKS.filter(w => w.era === 'classical')),
+    return h('div', { class: 'stack' }, h('p', {}, 'Turn your sound on. These recordings will break into pieces, and you will put them back in order. Try the works before you begin.'), player.el, workButtons(player, WORKS.filter(w => w.era === 'classical')),
       h('p', {}, 'Listen for clues: How fast is it? Is it one instrument or many? Is the tune smooth or jumpy? In Haydn’s Farewell Symphony the players even stop one by one.'));
   }
   const workButtons = (player, works) => h('div', { class: 'works' }, works.map(w => h('button', { onclick: () => { player.load(w); player.start(); } }, w.title)));
@@ -157,9 +158,69 @@ const ComposersGame = (() => {
     if (player) player.load(work(item.tune), { mystery: true });
     return { ...factQuestion(item), tool: player && player.el };
   });
-  const start = (level, mission) => runQuiz(questions(level), mission);
+
+  // ---- Played missions: sort music by ear, repair recordings and build the timeline ----
+  // The notes of a work that start between two beats, as a phrase that begins at 0.
+  function clip(w, from, to) { const beat = 60 / w.bpm; return w.notes.filter(n => n[1] >= from - 0.01 && n[1] < to - 0.01).map(([n, at, length, part]) => [n, (at - from) * beat, Math.max(0.09, length * beat * 0.95), part === 0 ? 0.26 : 0.1]); }
+  const endOf = w => Math.max(...w.notes.map(n => n[1] + n[2]));
+  const taste = (w, seconds = 5) => clip(w, 0, Math.min(endOf(w), seconds * w.bpm / 60));
+  const byline = w => w.by || PEOPLE[w.composer].name, about = w => `${w.title}, ${w.by === 'Traditional' ? 'a traditional song' : `by ${byline(w)}`}.`;
+  const shorter = beats => [8, 6, 4, 3, 2].find(n => n * 4 <= beats) || 2;
+  // Cuts the opening into four pieces with different notes and mixes them up.
+  function repairTask(w, skill = 'listening') {
+    const span = Math.min(shorter(endOf(w)), Math.max(2, Math.round(4 * w.bpm / 60))), cut = [0, 1, 2, 3].map(i => clip(w, i * span, (i + 1) * span)), sound = p => p.map(n => [n[0], n[1].toFixed(2)]).join();
+    const same = cut.map(p => cut.findIndex(x => sound(x) === sound(p))), whole = clip(w, 0, span * 4);
+    return { skill, prompt: `Repair the recording: ${w.title}`, hear: whole, hearText: 'Hear the real one', hint: 'Find the piece that starts the music. Then find the one that follows it.', explain: `This is ${about(w)} ${w.detail.replace(/ \(melody\)$/, '')}.`,
+      board: { type: 'tiles', breath: 0, answer: [0, 1, 2, 3], tiles: shuffle([0, 1, 2, 3]).map((i, k) => ({ id: i, twin: same[i], label: `Piece ${'ABCD'[k]}`, color: '#fff', html: strip(cut[i], span * 60 / w.bpm), phrase: cut[i] })) } };
+  }
+  // A small picture of the notes in a piece.
+  function strip(phrase, seconds) {
+    const all = phrase.flatMap(([n, at, l]) => [].concat(n).map(m => [m, at, l])), low = Math.min(...all.map(n => n[0])), high = Math.max(...all.map(n => n[0])), step = Math.min(7, 50 / (high - low + 1));
+    return svg(120, 64, all.map(([m, at, l]) => `<rect x="${(4 + at / seconds * 112).toFixed(1)}" y="${(57 - (m - low) * step - step).toFixed(1)}" width="${Math.max(3, Math.min(l, seconds - at) / seconds * 112 - 1).toFixed(1)}" height="${Math.max(3, step - 0.5).toFixed(1)}" rx="1.500" fill="#1d74b8"/>`).join(''), 'Notes in this piece');
+  }
+  const sortTask = (prompt, pads, items, skill = 'listening', worth = 3) => ({ skill, worth, prompt, explain: '', board: { type: 'drop', seconds: 8, pads: pads.map(([id, label]) => ({ id, label })), items } });
+  const PERIODS = { baroque: ['Baroque', '1600 to 1750'], classical: ['Classical', '1750 to 1820'], romantic: ['Romantic', '1820 to 1900'], american: ['Ragtime, blues and jazz', 'around 1900'], modern: ['Modern', 'about 1890 to today'] };
+  const eraItem = (w, skill, named = true) => ({ to: w.era, skill: skill || 'listening', label: named ? `${w.title}` : 'Listen', phrase: taste(w), explain: `${about(w)} ${PERIODS[w.era][0]}, ${PERIODS[w.era][1]}.` });
+  const CLUES = { // short clues for the landing game
+    baroque: ['Bach', 'Vivaldi', 'Harpsichord', 'Fugue'], classical: ['Haydn', 'Mozart', 'Clear, balanced tunes'], romantic: ['Tchaikovsky', 'Grieg', 'Music that tells a story', 'Huge orchestra'], american: ['Scott Joplin', 'Improvised solos', 'Blue notes', 'Swing'], modern: ['Satie', 'Film scores', 'Minimalism', 'Holst'],
+  };
+  const clueItem = (era, label, skill) => ({ to: era, label, skill: skill || 'period', explain: `${label} ${label === 'Harpsichord' ? 'was everywhere in the' : 'goes with the'} ${PERIODS[era][0]} ${era === 'american' ? 'styles' : 'period'}, ${PERIODS[era][1]}.` });
+  const YEARS = { canon: 1680, minuet: 1725, spring: 1720, emperor: 1797, surprise: 1791, nacht: 1787, turca: 1783, queen: 1791.5, fifth: 1808, elise: 1810, joy: 1824, mountain: 1875, swan: 1876, largo: 1893, entertainer: 1902, gymno: 1888, jupiter: 1916 };
+  function timelineTask(ids, skill) {
+    const list = [...ids].sort((a, b) => YEARS[a] - YEARS[b]);
+    return { skill, prompt: 'Put the works on the timeline, oldest first', hint: 'Baroque comes first, then Classical, Romantic and Modern. Press Hear for clues.', explain: `${list.map(id => `${work(id).title} (${id === 'canon' || id === 'spring' || id === 'minuet' ? 'about ' : ''}${Math.floor(YEARS[id])})`).join(', ')}.`,
+      board: { type: 'tiles', answer: list, captions: list.map((_, i) => i === 0 ? 'Oldest' : i === list.length - 1 ? 'Newest' : ''), tiles: shuffle(list).map(id => ({ id, label: work(id).title, phrase: taste(work(id)) })) } };
+  }
+  const eraTiles = (list, skill = 'period') => ({ skill, prompt: 'Put the periods in order, oldest first', hint: 'Bach is Baroque. Mozart is Classical. Tchaikovsky is Romantic.', explain: list.map(e => `${PERIODS[e][0]}, ${PERIODS[e][1]}`).join('. ') + '.', board: { type: 'tiles', answer: list, tiles: shuffle(list).map(id => ({ id, label: PERIODS[id][0], phrase: taste(WORKS.find(w => w.era === id)) })) } });
+  const crewOf = (prompt, answer, others, hint, explain) => ({ skill: 'instruments', prompt, hint, explain, tip: 'Tap players to bring them on stage.', board: { type: 'crew', answer, pool: shuffle([...Object.keys(answer), ...others]).map(id => ({ id, label: id[0].toUpperCase() + id.slice(1) })) } });
+  const classics = () => WORKS.filter(w => w.era === 'classical'), repairs = (n, list = classics(), skill) => shuffle(list).slice(0, n).map(w => repairTask(w, skill));
+  const composerItems = (named) => shuffle(classics()).map(w => ({ to: w.composer, skill: named ? w.composer : 'listening', label: named ? w.title : 'Listen', phrase: taste(w), explain: `${about(w)} ${w.detail.replace(/ \(melody\)$/, '')}.` }));
+  const threePads = Object.entries(PEOPLE).map(([id, p]) => [id, p.name.split(' ').pop()]);
+  const eraMission = (era, others, skill) => () => {
+    const mine = WORKS.filter(w => w.era === era), away = shuffle(WORKS.filter(w => others.includes(w.era))).slice(0, 3);
+    return [sortTask('Land each one in its period', [...others, era].sort((a, b) => Object.keys(PERIODS).indexOf(a) - Object.keys(PERIODS).indexOf(b)).map(e => [e, PERIODS[e][0]]), shuffle([...mine.map(w => eraItem(w, skill)), ...away.map(w => eraItem(w)), ...CLUES[era].map(c => clueItem(era, c, skill)), ...others.flatMap(e => shuffle(CLUES[e]).slice(0, 2).map(c => clueItem(e, c)))])), ...repairs(3, mine, skill)];
+  };
+  const TASKS = {
+    1: () => [sortTask('Who wrote it? Land each work with its composer', threePads, composerItems(true)), ...repairs(3)],
+    2: () => [eraTiles(['baroque', 'classical', 'romantic']), sortTask('Land each one in its period', ['baroque', 'classical', 'romantic'].map(e => [e, PERIODS[e][0]]), shuffle(['baroque', 'classical', 'romantic'].flatMap(e => shuffle([...CLUES[e].slice(0, 3).map(c => clueItem(e, c)), eraItem(WORKS.find(w => w.era === e), 'period')])))),
+      crewOf('Bring on a string quartet: four players', { violin: 2, viola: 1, cello: 1 }, ['flute', 'trumpet', 'piano', 'harp'], 'One instrument comes twice, and it plays the highest part.', 'Haydn helped shape the string quartet: 2 violins, a viola and a cello.'), crewOf('Bring on what an opera needs: singers, orchestra and conductor', { singers: 1, orchestra: 1, conductor: 1 }, ['jazz band', 'electric guitar', 'drum machine'], 'An opera tells a story with singing. Who sings, who plays and who leads?', 'Mozart wrote The Magic Flute for singers and an orchestra.'), timelineTask(['spring', 'nacht', 'fifth', 'swan'], 'period')],
+    3: () => [...repairs(4), sortTask('No titles this time. Who wrote it?', threePads, composerItems(false).slice(0, 6), 'listening', 2)],
+    4: eraMission('baroque', ['classical'], 'baroque'),
+    5: () => [...repairs(2, classics(), 'big-forms'), ...FORMS.map(formTask), timelineTask(['surprise', 'fifth', 'joy', 'largo'], 'big-forms')],
+    6: eraMission('romantic', ['baroque', 'classical'], 'romantic'),
+    7: eraMission('american', ['classical', 'romantic'], 'american'),
+    8: () => [eraTiles(['baroque', 'classical', 'romantic', 'modern'], 'modern'), sortTask('Travel through time. Land each work in its period', Object.entries(PERIODS).map(([e, [n]]) => [e, n.replace(', blues and jazz', ' and jazz')]), shuffle(Object.keys(PERIODS).flatMap(e => shuffle(WORKS.filter(w => w.era === e)).slice(0, 2).map(w => eraItem(w, 'modern'))))), timelineTask(['canon', 'turca', 'swan', 'jupiter'], 'modern'), timelineTask(['spring', 'elise', 'largo', 'entertainer'], 'modern'), ...repairs(2, WORKS.filter(w => w.era === 'modern'), 'modern')],
+  };
+  // The parts of the big forms, in the order you hear them.
+  const FORMS = [
+    ['Put the parts of a sonata movement in order', ['Exposition', 'Development', 'Recapitulation'], 'First the tunes are shown, then they travel and change, then they come home.', 'big-forms'],
+    ['Put the movements of a Classical symphony in order', ['Fast opening', 'Slow movement', 'Dance movement', 'Lively finale'], 'It opens with energy, then rests, then dances, then races to the end.', 'big-forms'],
+  ];
+  const formTask = ([prompt, answer, hint, skill]) => ({ skill, prompt, hint, explain: `${answer.join(', ')}. ${hint}`, board: { type: 'tiles', answer, tiles: shuffle(answer).map(id => ({ id, label: id })) } });
+  const tasks = level => ERAS[level] ? Workshop.withFacts(TASKS[level](), ERAS[level].bank) : TASKS[level]();
+  const start = (level, mission) => Workshop.run(tasks(level), mission);
   const NAMES = { haydn: H, mozart: M, beethoven: B, period: 'The Classical period', instruments: 'Instruments and forms', listening: 'Listening', baroque: 'The Baroque period', 'big-forms': 'Symphonies and other forms', romantic: 'The Romantic period', american: 'Ragtime, blues and jazz', modern: 'Modern music' };
-  return { id: 'composers', title: 'Classical Time Capsule', blurb: 'Hear famous works and learn when and how they were made.', levels: LEVELS, brief, questions, start, makeRounds, BANK, ERAS,
+  return { id: 'composers', title: 'Classical Time Capsule', blurb: 'Repair broken recordings and land famous works in their time.', levels: LEVELS, brief, questions, tasks, start, makeRounds, BANK, ERAS,
     skillName: key => NAMES[key] || null,
     art: () => { const inner = id => portrait(id).replace('<svg ', '<svg width="96" height="111" '); return svg(360, 150, `<rect width="360" height="150" fill="#d5331f"/><path d="M0 118q90-26 180 0t180 0v32H0z" fill="#fffdf7"/><g transform="translate(18 20)">${inner('haydn')}</g><g transform="translate(132 12)">${inner('mozart')}</g><g transform="translate(246 20)">${inner('beethoven')}</g>`); } };
 })();

@@ -109,7 +109,7 @@ const RhythmGame = (() => {
       h('div', { class: 'cards' }, LEVELS[level - 1].learn.map(type =>
         h('div', { class: 'card figure' }, h('div', { html: Notation.picture(type) }), h('div', {}, h('h3', {}, VALUES[type][1]), h('p', { class: 'small' }, VALUES[type][2]))))),
       h('h3', {}, 'How to play'), steps(),
-      h('p', {}, 'You will answer four questions, try one practice pattern that does not count, and then play four patterns for points.'));
+      h('p', {}, 'You will try one practice pattern that does not count, and then play six patterns for points.'));
   }
 
   // Touch screens have no space bar, so there the drawn space bar can be tapped instead.
@@ -143,8 +143,8 @@ const RhythmGame = (() => {
   }
 
   function start(level, { stage, progress, finish, onLeave }) {
-    const { bpm, parts, focus } = LEVELS[level - 1], beat = 60 / bpm, PATTERNS = 4;
-    const skills = {}; let earned = 0; const possible = 4 * 2 + PATTERNS * 3;
+    const { bpm, parts, focus } = LEVELS[level - 1], beat = 60 / bpm, PATTERNS = 6;
+    const skills = {}; let earned = 0; const possible = PATTERNS * 3;
     const addSkill = (key, right) => { const s = skills[key] ||= [0, 0]; s[0] += right; s[1] += 1; };
     let frame = 0, timer = 0, keydown = null, keyup = null, gone = false;
     const lock = on => { $('#bar').inert = on; const quit = $('.quit'); if (quit) quit.inert = on; }; // only the space bar works while a pattern plays
@@ -155,17 +155,10 @@ const RhythmGame = (() => {
     };
     onLeave(() => { gone = true; release(); });
 
-    const quiz = questions(level);
-    const nextQuestion = i => {
-      progress(i / 8);
-      if (i === quiz.length) return tapRound(-1); // practice first
-      askQuestion(stage, quiz[i], points => { earned += 2 * points; addSkill(quiz[i].skill, points); nextQuestion(i + 1); });
-    };
-
     function tapRound(round) {
       if (gone) return;
       const practice = round < 0;
-      progress((4 + Math.max(0, round)) / 8);
+      progress(Math.max(0, round) / PATTERNS);
       if (round === PATTERNS) return finish({ earned, possible, skills });
       const pattern = practice ? practicePattern(level) : makePattern(parts, focus);
       const { html, spot } = draw(pattern, stage.clientWidth > 600);
@@ -243,7 +236,7 @@ const RhythmGame = (() => {
         timer = setTimeout(() => { next.disabled = false; if (again) again.disabled = false; (again && percent < 60 ? again : next).focus({ preventScroll: true }); }, 900);
       }
     }
-    nextQuestion(0);
+    tapRound(-1); // practice first
   }
   return { id: 'rhythm', title: 'Countdown Rhythms', blurb: 'Tap quarter notes, eighth notes and rests in time.', levels: LEVELS, VALUES, brief, questions, start, makePattern, judge,
     skillName: key => VALUES[key] ? VALUES[key][1][0].toUpperCase() + VALUES[key][1].slice(1) : null };

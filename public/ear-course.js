@@ -28,17 +28,14 @@ const EarCourse = (() => {
   const workoutsPassed = scores => GRADES.filter((_, i) => (scores[`workout-${i + 1}`] || 0) >= PASS).length;
   const points = scores => Object.entries(scores).reduce((sum, [key, p]) => sum + ([...GAMES_HERE, workout].some(g => key.startsWith(`${g.id}-`)) ? p : 0), 0);
 
-  // Ten questions: one from each game, then three more from different games.
-  const questions = level => {
-    const lists = shuffle(GAMES_HERE).map(g => g.questions(level));
-    return shuffle([...lists.map(l => l[0]), ...lists.slice(0, 3).map(l => l[1])]);
-  };
+  // Eight tasks: one from each game, then one more.
+  const tasks = level => { const lists = shuffle(GAMES_HERE).map(g => shuffle(g.tasks(level))); return shuffle([...lists.map(l => l[0]), lists[0][1]]); };
   const workout = {
-    id: 'workout', title: 'Ear Workout', hidden: true, ear: true, levels: GRADES.map((_, i) => ({ title: gradeName(i + 1) })), questions,
-    brief: level => h('div', { class: 'stack' }, h('p', {}, `This workout mixes all seven ${gradeName(level).toLowerCase()} listening games. There are 10 questions.`), h('p', {}, `Score ${PASS} points or more to pass. You can replay every sound, and you can try again as many times as you like.`)),
-    start: (level, mission) => runQuiz(questions(level), mission),
+    id: 'workout', title: 'Ear Workout', hidden: true, ear: true, levels: GRADES.map((_, i) => ({ title: gradeName(i + 1) })), tasks,
+    brief: level => h('div', { class: 'stack' }, h('p', {}, `This workout mixes all seven ${gradeName(level).toLowerCase()} listening games. You will play, write and build what you hear, eight times.`), h('p', {}, `Score ${PASS} points or more to pass. You can replay every sound, and you can try again as many times as you like.`)),
+    start: (level, mission) => Workshop.run(tasks(level), mission),
     verdict: (score, level) => score >= PASS ? `You passed the ${gradeName(level).toLowerCase()} ear workout!` : `You need ${PASS} points to pass. Practice the missions and try again.`,
-    skillName: () => null, // its questions report the skills of the games they come from
+    skillName: () => null, // its tasks report the skills of the games they come from
   };
 
   const nextIn = level => { const g = GAMES_HERE.find(x => best(x.id, level) < 600); return g ? [g.id, level] : passed(level) ? null : ['workout', level]; };
@@ -76,12 +73,12 @@ const EarCourse = (() => {
 
   function guide(back) {
     show(h('section', { class: 'panel stack' }, h('div', { class: 'row spread noprint' }, h('button', { onclick: back }, 'Back to scores'), self === top && h('button', { onclick: () => print() }, 'Print this guide')),
-      h('h2', {}, 'Ear training guide, grades 3 to 8'), h('p', {}, 'Each grade has the same seven games at a harder level, then a 10-question workout. A score of 700 points passes the workout. All grades are open, so a student who needs more practice can start a grade lower and a student who is ready can move ahead.'),
-      h('p', {}, 'Students can replay every sound, slow it down and ask for a hint. A hint removes one wrong answer and makes the question worth half. When there are only two answers, the hint is a tip and costs nothing. After a wrong answer they can compare their choice with the right one.'),
+      h('h2', {}, 'Ear training guide, grades 3 to 8'), h('p', {}, 'Each grade has the same seven games at a harder level, then a workout that mixes them. A score of 700 points passes the workout. All grades are open, so a student who needs more practice can start a grade lower and a student who is ready can move ahead.'),
+      h('p', {}, 'Students can replay every sound, slow it down and play their own answer to compare. They answer by playing or building: notes on pads, tunes on a staff, rhythms with note blocks. After a wrong check the game points at the parts that do not match. Three tries are allowed, worth 100, 70 and 40 percent. After that the game shows a right answer.'),
       h('p', {}, 'Headphones help a lot. Short sessions of 5 to 10 minutes a few times a week work well for listening practice.'),
       GRADES.map((g, i) => h('div', { class: 'guide' }, h('h3', {}, `${gradeName(i + 1)}: ${g.title}`), h('p', { class: 'soft' }, g.idea), h('p', {}, h('b', {}, 'Goals: '), g.can.join(' ')),
         h('p', {}, h('b', {}, 'Missions: '), GAMES_HERE.map(x => label([x.id, i + 1])).join('; '), '.'), h('p', {}, h('b', {}, 'Warm-ups: '), g.warmups.map(label).join('; '), '.'), h('p', {}, h('b', {}, 'Class activity: '), g.offline))),
       h('p', { class: 'small soft' }, 'The grade levels are suggestions, not an official sequence. In grade 8, minor patterns use la as the home note. If your class sings minor from do, tell students before they start.')));
   }
-  return { GRADES, workout, map, guide, workoutsPassed, points, questions };
+  return { GRADES, workout, map, guide, workoutsPassed, points, tasks };
 })();

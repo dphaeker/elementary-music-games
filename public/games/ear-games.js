@@ -1,4 +1,4 @@
-// Ear training for grades 3 to 8: seven listening games. Level 1 is grade 3 and level 6 is grade 8.
+// Ear training for grades 3 to 8: seven listening games. Missions are played (tasks); unit checks use the questions. Level 1 is grade 3 and level 6 is grade 8.
 // Notes are MIDI numbers (60 is middle C). A phrase is a list of [notes, start, length, volume] in seconds.
 const EarGames = (() => {
   const ROUNDS = 10;
@@ -15,7 +15,7 @@ const EarGames = (() => {
   // Every game is described by `first` (grade 3) and by lists and functions for steps 1 to 5 (grades 4 to 8).
   // first: { title, prompt, hint, brief: { text, examples, tip }, rounds() }. A round holds
   // { skill, phrase, slow?, options: [{ text | html, phrase }], answer, explain }.
-  function make({ id, title, blurb, prompts, hints, briefs, rounds: later, skillName, levels, slowText, rows, first }) {
+  function make({ id, title, blurb, tasks, how, prompts, hints, briefs, rounds: later, skillName, levels, slowText, rows, first }) {
     const rounds = level => level === 1 ? first.rounds() : later(level - 1);
     const questions = level => rounds(level).map(r => ({
       skill: r.skill, prompt: r.prompt || (level === 1 ? first.prompt : prompts[level - 2]), tool: listen(r.phrase, r.slow, slowText), autoplay: () => play(r.phrase), rows, hint: r.hint || (level === 1 ? first.hint : hints[level - 2]),
@@ -26,11 +26,100 @@ const EarGames = (() => {
       return h('div', { class: 'stack' }, h('p', {}, text),
         h('div', { class: 'cards' }, examples.map(([name, phrase, note, html, buttons]) => h('div', { class: 'figure stack tight' }, h('h3', {}, name), html && h('div', { class: 'example', html }), note && h('p', { class: 'small' }, note), h('div', { class: 'works' }, (buttons || [['Hear it', phrase]]).map(([label, sound]) => h('button', { onclick: () => play(sound) }, label)))))),
         h('p', {}, h('b', {}, 'Listening tip: '), tip),
-        h('p', {}, `Next you will hear 10 questions. Play each one as often as you like, or press ${slowText || 'Slower'} for more help. A hint is there if you get stuck.`));
+        h('p', {}, `${how(level)} You get three tries at each one. Hear it and play yours as often as you like.`));
     };
-    return { id, title, blurb, hidden: true, ear: true, levels: [first.title, ...levels].map(t => ({ title: t })), brief, questions, rounds, skillName, start: (level, mission) => runQuiz(questions(level), mission) };
+    return { id, title, blurb, hidden: true, ear: true, levels: [first.title, ...levels].map(t => ({ title: t })), brief, questions, rounds, tasks, skillName, start: (level, mission) => Workshop.run(tasks(level), mission) };
   }
   const named = (names, prefix) => key => key.startsWith(prefix) && Object.hasOwn(names, key.slice(prefix.length)) ? names[key.slice(prefix.length)] : null;
+
+  // ---- Played missions. Each function returns the tasks of one level (1 is grade 3). ----
+  const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], isBlack = n => [1, 3, 6, 8, 10].includes(n % 12);
+  const piano = (low, count = 13) => Array.from({ length: count }, (_, i) => ({ label: NAMES[(low + i) % 12], notes: low + i, dark: isBlack(low + i) }));
+  const WHITE = [60, 62, 64, 65, 67, 69, 71, 72], whites = WHITE.map(n => ({ label: NAMES[n % 12], notes: n }));
+
+  function intervalTasks(level) {
+    const pool = INTERVAL_POOLS[level === 1 ? 0 : level - 2], small = level < 3, used = new Set();
+    return Workshop.cycle(level === 1 ? ['same', 'step', 'leap'] : pool, 8).map((kind, i) => {
+      const starts = small ? SONGS.map(s => ({ ...s, from: s.notes[0][0], to: s.notes[1][0], at: 0 })).filter(s => !s.pair && s.to !== null && moveOf(s) === kind) : songsFor(level - 1, kind);
+      const fresh = starts.filter(s => !used.has(s.title)), song = i % 3 === 2 && !(small && kind === 'same') ? null : pick(fresh.length ? fresh : starts), way = song ? song.to < song.from ? 'down' : 'up' : small || level > 4 ? pick(level > 5 ? ['up', 'down', 'together'] : ['up', 'down']) : 'up';
+      if (song) used.add(song.title);
+      const size = song ? Math.abs(song.to - song.from) : pick(small ? MOVES[kind][1] : [INTERVALS[kind][0]]), by = way === 'down' ? -size : size;
+      let keys, from;
+      if (level < 5 && size !== 6) { keys = whites; from = pick(WHITE.filter(n => WHITE.includes(n + by))); } else { const low = between(55, 60), lower = low + between(0, 12 - size); keys = piano(low); from = way === 'down' ? lower + size : lower; }
+      const at = n => keys.findIndex(k => k.notes === n), to = from + by, name = intervalName(kind).toLowerCase(), shift = song ? from - song.from : 0, two = line([from, to], 0.75);
+      const what = kind === 'same' ? 'the same note twice' : withA(name);
+      return { skill: `int-${kind}`, prompt: song ? `Play the ${song.at ? 'first jump' : 'first two notes'} of ${song.title}` : way === 'together' ? 'Find both notes of this interval' : 'Play the two notes you hear', hear: song ? songSound({ ...song, from, to, notes: song.notes && song.notes.map(([n, b]) => [n === null ? null : n + shift, b]) }) : way === 'together' ? pair(from, size, way) : two,
+        slow: stretch(two, 1.5), slowText: 'Just the two notes', hint: 'Sing the second note and hold it. Then try keys until one matches your voice.', explain: `${song ? `${cap(song.title)} ${song.at ? 'jumps' : 'starts with'}` : 'This was'} ${what}${way === 'down' && kind !== 'same' ? ' going down' : ''}.${small || !INTERVALS[kind] ? '' : ` That is ${size} half step${size === 1 ? '' : 's'}.`}`,
+        tip: 'The first note is there for you. Find the other one.', board: { type: 'pads', keys, given: 1, set: way === 'together', answer: [at(from), at(to)] } };
+    });
+  }
+  function chordTasks(level) {
+    const pool = level === 1 ? ['one', 'chord'] : CHORD_POOLS[level - 2];
+    return Workshop.cycle(pool, 8).map(kind => {
+      if (level === 1) {
+        const first = kind === 'one' ? between(0, 4) : pick([0, 1, 2]), answer = kind === 'one' ? [first] : [first, first + 2, first + 4], keys = whites.slice(0, 7), notes = answer.map(k => keys[k].notes);
+        return { skill: `chord-${kind}`, prompt: 'Press every note you hear', hear: [block(notes, 0, 1.7)], slow: kind === 'one' ? line(notes, 1.2) : broken(notes), slowText: 'One note at a time', hint: kind === 'one' ? 'It is thin and clear. Try just one key.' : 'It sounds full. You need three keys. Press One note at a time to hear them.', explain: kind === 'one' ? 'That was one note.' : 'That was a chord: three notes together, with a key between each one.', tip: 'Is it one note or a chord? Tap keys to turn them on or off.', board: { type: 'pads', keys, set: true, answer } };
+      }
+      const root = between(55, 63), notes = chordNotes(root, kind), slow = stretch(broken(notes), 1.3);
+      return { skill: `chord-${kind}`, prompt: 'Build the chord you hear', hear: level === 2 ? broken(notes) : [block(notes, 0, 1.8)], slow, slowText: 'One note at a time', hint: `It has ${notes.length} notes. Press One note at a time and match them from low to high.`, explain: `It is ${withA(CHORDS[kind][1].toLowerCase())} chord. ${CHORDS[kind][2]}`, tip: 'The lowest note is there for you. Tap keys to turn them on or off.',
+        board: { type: 'pads', keys: piano(root, 12), given: 1, set: true, answer: CHORDS[kind][0] } };
+    });
+  }
+  function solfaTasks(level) {
+    const { pool, length, high, reach, minor } = SOLFA[level === 1 ? 5 : level - 2], scale = minor ? MINOR : MAJOR, all = pool || Array.from({ length: high + 1 }, (_, i) => i), firsts = pool && Workshop.cycle(pool, 8);
+    return Array.from({ length: 8 }, (_, i) => {
+      const key = between(57, 63), places = !pool ? walk(length, high, reach) : level === 1 && i < 4 ? [firsts[i]] : [firsts[i], pick(pool.filter(p => p !== firsts[i]))];
+      return { skill: pool ? `solfa-${DO[places[0]].replace(' ', '-')}` : minor ? 'solfa-minor' : 'solfa-pattern', prompt: `Play back what comes after home`, hear: solfaSound(key, places, minor), slow: line(places.map(p => key + scale[p]), 0.9), slowText: 'Just the notes', hint: `${minor ? 'La' : 'Do'} is home. Sing it, then climb to the note you hear.`, explain: `It was ${solfaText(places, minor)}.`, tip: `First you hear home. Then you hear ${places.length === 1 ? 'one note' : `${places.length} notes`} to play.`,
+        board: { type: 'pads', gap: 0.65, answer: places.map(p => all.indexOf(p)), keys: all.map(p => ({ label: (minor ? LA : DO)[p], notes: key + scale[p] })) } };
+    });
+  }
+  function dictationTasks(level) {
+    const spec = RHYTHMS[level === 1 ? 5 : level - 2];
+    return Workshop.cycle(spec.focus ? [...spec.focus, ...spec.focus, 'ee'] : spec.musts || ['ee', 'h', 'r', 'q'], 7).map(must => {
+      const cells = makeRhythm(spec, must), phrase = rhythmSound(cells);
+      return { skill: `rhythm-${must}`, prompt: 'Write the rhythm you hear', hear: phrase, slow: stretch(phrase, 1.5), slowText: 'Slower', hint: 'Red blocks do not match yet. Tap the clicks with your foot and listen to one beat at a time.', explain: `It has ${onsets(cells).length} sounds in 4 beats.`, tip: 'You hear 4 clicks, then the rhythm. Load blocks until all 4 beats are full.', board: { type: 'train', capacity: 4, tray: spec.cells, answer: cells } };
+    });
+  }
+  function melodyTasks(level) {
+    const { length, high, reach, minor, skill } = MELODIES[level === 1 ? 5 : level - 2], names = minor ? A_NOTES : C_NOTES;
+    return Array.from({ length: 7 }, () => {
+      const places = walk(length, high, reach), answer = places.map(p => Workshop.placeOf(names[p])), low = Workshop.placeOf(names[0]);
+      return { skill: `melody-${skill || level + 2}`, prompt: 'Write the tune you hear', hear: tuneSound(places, minor), slow: stretch(tuneSound(places, minor), 1.7), slowText: 'Slower', hint: 'Red notes do not match yet. Play mine, then hear the tune. Is that note too high or too low?', explain: `The notes were ${places.map(p => names[p][0] + (minor && p === 6 ? ' sharp' : '')).join(', ')}.`, tip: `The first note is right already. Drag the others.${minor ? ' G is always sharp here.' : ''}`,
+        board: { type: 'staff', clef: 'treble', low, high: Workshop.placeOf(names[high]), start: answer.map(() => answer[0]), answer, sharpen: minor ? ['G'] : null } };
+    });
+  }
+  const STEPS = { // which switch positions make each scale
+    major: { third: 1, sixth: 1, seventh: 1 }, minor: { third: 0, sixth: 0, seventh: 0 }, harmonic: { third: 0, sixth: 0, seventh: 1 }, dorian: { third: 0, sixth: 1, seventh: 0 }, mixolydian: { third: 1, sixth: 1, seventh: 0 }, pentatonic: { third: 1, fourth: 1, sixth: 1, seventh: 2 },
+  };
+  function scaleTasks(level) {
+    if (level < 3) return Array.from({ length: 8 }, (_, i) => {
+      const key = between(57, 64), finish = { skill: 'scale-home', prompt: level === 1 ? 'Bring the scale home' : 'Finish the tune on the home note', hint: 'Sing the last note you want to hear. Then find it on the pads.', explain: 'Now it lands on the home note, so it feels finished.', slowText: 'Slower' };
+      if (level === 1) { // a scale that stops one to three steps too soon, going up or down
+        const up = i % 3 !== 2, answer = up ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0], given = 8 - [1, 1, 1, 2, 2, 2, 3, 3][i], hear = line(answer.slice(0, given).map(p => key + MAJOR[p]), 0.4);
+        return { ...finish, hear, slow: stretch(hear, 1.6), tip: `The scale stopped too soon. Play the last ${given === 7 ? 'note' : `${8 - given} notes`}.`, board: { type: 'pads', gap: 0.4, given, answer, keys: MAJOR.map((n, k) => ({ label: String(k + 1), notes: key + n })) } };
+      }
+      const from = -between(0, 3), degrees = [...pick(OPENINGS).map(n => MAJOR.indexOf(n)), 1, 0], note = d => key + (d < 0 ? MAJOR[d + 7] - 12 : MAJOR[d]), answer = degrees.map(d => d - from), hear = line(degrees.slice(0, -1).map(note), 0.45); // home sits on a different pad each time
+      return { ...finish, hear, slow: stretch(hear, 1.6), tip: 'The tune stops one note too soon. Find the note that brings it home.', board: { type: 'pads', gap: 0.45, given: answer.length - 1, answer, keys: Array.from({ length: 6 - from }, (_, k) => ({ label: String.fromCharCode(65 + k), notes: note(k + from) })) } };
+    });
+    const pool = SCALE_POOLS[level - 2], gaps = pool.includes('pentatonic');
+    return Workshop.cycle(pool, 7).map(kind => {
+      const key = between(57, 63), answer = { ...(gaps ? { fourth: 0 } : {}), ...STEPS[kind] }, start = { third: 1 - answer.third, sixth: 1, seventh: answer.seventh === 1 ? 0 : 1, ...(gaps ? { fourth: 0 } : {}) };
+      const notes = s => [0, 2, 3 + s.third, ...(s.fourth ? [] : [5]), 7, 8 + s.sixth, ...(s.seventh === 2 ? [] : [10 + s.seventh]), 12].map(n => key + n), sound = s => { const up = notes(s); return [[[key - 12], 0, 0.4 * up.length + 0.6, 0.12], ...line(up, 0.4)]; };
+      return { skill: `scale-${kind}`, prompt: 'Build the scale you hear', hear: sound(answer), slow: stretch(sound(answer), 1.6), slowText: 'Slower', hint: gaps ? 'First listen for gaps. If there are any, leave steps out. Then set the 3rd step.' : 'Start with the 3rd step. Bright means high. Then compare the 6th and the 7th.', explain: `It is ${withA(SCALES[kind][1].replace(/^(Natural|Harmonic|Pentatonic|Major|Minor)/, w => w.toLowerCase()))} scale. ${SCALES[kind][2]}`, tip: 'Each time you move a step, you hear your scale.',
+        board: { type: 'mix', start, answer, sound, controls: [{ id: 'third', label: '3rd step', options: ['Low', 'High'] }, ...(gaps ? [{ id: 'fourth', label: '4th step', options: ['Play it', 'Leave it out'] }] : []), { id: 'sixth', label: '6th step', options: ['Low', 'High'] }, { id: 'seventh', label: '7th step', options: ['Low', 'High', ...(gaps ? ['Leave it out'] : [])] }],
+          view: s => { const up = notes(s); return svg(420, 130, up.map((n, i) => `<rect x="${10 + i * 50}" y="${118 - (n - key) * 9}" width="44" height="${4 + (n - key) * 9}" rx="4" fill="${i === 0 || i === up.length - 1 ? '#d5331f' : '#1d74b8'}"/>`).join(''), 'Your scale as a staircase'); } } };
+    });
+  }
+  function trailTasks(level) {
+    const trails = level === 1 ? Workshop.cycle(['same', 'new'], 8).map(k => ({ trail: ['I', k === 'same' ? 'I' : pick(['IV', 'V'])], skill: 'trail-change' })) : level === 2 ? Workshop.cycle([0, 1, 2, 3], 8).map(spot => ({ trail: changing(...pick([['I', 'V'], ['I', 'IV']]), spot), skill: 'trail-change' }))
+      : level === 3 ? Workshop.cycle(['I', 'V'], 8).map(last => ({ trail: last === 'I' ? pick([['I', 'IV', 'V', 'I'], ['I', 'V', 'I', 'I'], ['I', 'V', 'V', 'I'], ['I', 'IV', 'I', 'I']]) : pick([['I', 'IV', 'I', 'V'], ['I', 'I', 'IV', 'V'], ['I', 'IV', 'IV', 'V']]), skill: `trail-${last === 'I' ? 'home' : 'away'}` }))
+      : level === 6 ? Workshop.cycle(Object.keys(CADENCES), 8).map(k => ({ trail: CADENCES[k][0], skill: `trail-${k}`, end: `It is ${withA(k)} cadence. ${CADENCES[k][2]}` })) : Workshop.cycle(TRAILS[level - 2], 7).map(trail => ({ trail, skill: level === 4 ? 'trail-145' : 'trail-vi' }));
+    return trails.map(({ trail, skill, end }) => {
+      const key = between(-3, 4), names = level < 3 ? ['I', trail.find(c => c !== 'I') || pick(['IV', 'V'])] : level < 5 ? ['I', 'IV', 'V'] : ['I', 'IV', 'V', 'vi'], row = chordRow(key, trail);
+      return { skill, prompt: level === 1 ? 'Play back the two chords' : 'Play back the chord trail', hear: row, slow: line(trail.map(c => VOICES[c][0] + key), 0.8), slowText: 'Just the bass notes', hint: 'Hum the lowest note of each chord. Does it stay, go up a little (IV) or go up more (V)?', explain: `The chords were ${trail.join(', ')}. ${end || (trail.at(-1) === 'I' ? 'The last one is home.' : 'It ends away from home.')}`, tip: 'The first chord is there for you. It is I, the home chord.',
+        board: { type: 'pads', flat: true, gap: 0.9, given: 1, answer: trail.map(c => names.indexOf(c)), keys: names.map(c => ({ label: c, notes: VOICES[c].map(m => m + key) })) } };
+    });
+  }
 
   // ---- Interval Rangers: the distance between two notes, learned from songs you know ----
   const INTERVALS = { // half steps, name
@@ -90,7 +179,8 @@ const EarGames = (() => {
   const intervals = make({
     first: { title: 'Same, step or leap', prompt: 'How does the music move?', hint: 'Sing the two notes. A step feels like walking. A leap feels like jumping.', rounds: () => songRounds(1, ['same', 'step', 'leap']),
       brief: { text: 'Songs you know can start on the same note, or with a step or a leap. Listen to the first two notes.', tip: 'Move your hand up and down as you listen.', examples: [['The same', null, 'The note repeats.', null, [starter('"Twinkle, Twinkle, Little Star"')]], ['Step', null, 'A move to the very next note.', null, [starter('"Frère Jacques"')]], ['Leap', null, 'A big jump.', null, [starter('the NBC chimes')]]] } },
-    id: 'intervals', title: 'Interval Rangers', blurb: 'What does that song start with?',
+    tasks: intervalTasks, how: level => level === 1 ? 'You will hear how a song starts. Then you play its first two notes on the pads.' : 'You will hear a song or two notes. The first note is given, and you find the other one on the pads.',
+    id: 'intervals', title: 'Interval Rangers', blurb: 'Play the first two notes of songs you know.',
     levels: ['Same, step, skip or leap', 'Four song starters', 'Songs of the major scale', 'Songs that go up and down', 'A song for every interval'],
     prompts: ['How does the music move?', ...Array(4).fill('Which interval is it?')],
     hints: ['Hum the first two notes. A step feels like walking. A leap feels like jumping.', ...Array(4).fill('Which song does it remind you of? Try singing the next few notes.')],
@@ -117,7 +207,8 @@ const EarGames = (() => {
     first: { title: 'One note or a chord', prompt: 'Do you hear one note or a chord?', hint: 'Can you hum every note you hear with one voice? Then it is one note.',
       brief: { text: 'A chord is three or more notes that sound together. Can you hear the difference?', tip: 'One note sounds thin and clear. A chord sounds full.', examples: [['One note', oneOrMany(60, 'one'), 'Just one sound.'], ['A chord', oneOrMany(60, 'chord'), 'Three notes at once.']] },
       rounds: () => deal(['one', 'chord']).map(kind => { const root = between(55, 67); return { skill: `chord-${kind}`, kind, phrase: oneOrMany(root, kind), slow: kind === 'one' ? line([root], 1.2) : broken(chordNotes(root, 'major')), answer: kind === 'one' ? 0 : 1, explain: kind === 'one' ? 'That was one note.' : 'That was a chord with three notes.', options: ['one', 'chord'].map(k => ({ text: k === 'one' ? 'One note' : 'A chord', phrase: oneOrMany(root, k) })) }; }) },
-    id: 'chords', title: 'Chord Control', blurb: 'Hear the color of a chord.', slowText: 'One note at a time',
+    tasks: chordTasks, how: level => level === 1 ? 'You will press every note you hear, one or three.' : 'You will build each chord yourself. The lowest note is given.',
+    id: 'chords', title: 'Chord Control', blurb: 'Build the chords you hear.', slowText: 'One note at a time',
     levels: ['Major or minor, note by note', 'Major or minor, all at once', 'Add diminished chords', 'Add augmented chords', 'Add dominant 7th chords'],
     prompts: Array(5).fill('What kind of chord is it?'),
     hints: ['Hum the first and second notes. A wider gap means major.', 'Press One note at a time and hum the middle note. Is it bright or dark?', 'Does it sound settled? If not, it may be diminished.', 'Settled chords are major or minor. Tense ones are diminished or augmented.', 'Press One note at a time and count. Four notes means a 7th chord.'],
@@ -172,7 +263,8 @@ const EarGames = (() => {
   const solfa = make({
     first: { title: 'Do and so', prompt: 'First you hear home. Is the next note do or so?', hint: 'Do is home and sounds finished. So is higher and sounds open.', rounds: () => solfaRounds(6),
       brief: { text: 'Singers name the notes of a scale do, re, mi, fa, so, la, ti. Start with two of them. Do is the home note and so is five notes higher.', tip: 'Sing do softly while you listen. Does the new note match?', examples: [['do', solfaSound(60, [0]), 'Home'], ['so', solfaSound(60, [4]), 'Five notes higher']] } },
-    id: 'solfa', title: 'Do Re Mi Relay', blurb: 'Find each note by where it sits in the scale.',
+    tasks: solfaTasks, how: level => 'You will hear home and then some notes, and play them back on the pads.',
+    id: 'solfa', title: 'Do Re Mi Relay', blurb: 'Play back do, re, mi by ear.',
     levels: ['Do, mi and so', 'Do to so', 'The whole scale', 'Three-note patterns', 'Four-note patterns in minor'],
     prompts: ['First you hear home. Which note comes next?', 'First you hear home. Which note comes next?', 'First you hear home. Which note comes next?', 'First you hear home. Which pattern comes next?', 'First you hear home in minor. Which pattern comes next?'],
     hints: ['Do feels like home. So is the highest of the three.', 'Hold the note in your head and sing down the scale to do. Count the steps.', 'If it is close to do, sing down to do. If it is high, sing up to high do.', 'Find the first note, then listen for up or down.', 'In minor, home is la. Find the first note, then listen for up or down.'],
@@ -241,14 +333,15 @@ const EarGames = (() => {
   const dictation = make({
     first: { title: 'Quarters and eighths', prompt: 'You hear 4 clicks, then the rhythm. Which one is it?', hint: 'Tap the clicks with your foot. Which beats have two sounds?', rounds: () => rhythmRounds(6),
       brief: { text: 'Four clicks set the beat. Then the rhythm plays while the clicks keep going. A beat can have one sound (a quarter note) or two sounds (a pair of eighth notes).', tip: 'Say "ta" for one sound and "ti-ti" for two.', examples: [['Quarter notes', ['q', 'q', 'q', 'q']], ['Pairs of eighth notes', ['q', 'ee', 'q', 'ee']]].map(([t, c]) => [t, rhythmSound(c), '', rhythmPicture(c)]) } },
-    id: 'dictation', title: 'Rhythm Detective', blurb: 'Hear a rhythm and find it on the page.', rows: true,
+    tasks: dictationTasks, how: level => 'You will write each rhythm by loading note blocks onto four beats.',
+    id: 'dictation', title: 'Rhythm Detective', blurb: 'Hear a rhythm and write it with blocks.', rows: true,
     levels: ['Quarters, eighths and rests', 'Sixteenths and long notes', 'Eighth and sixteenth mixes', 'Dots and syncopation', 'Triplets and dotted eighths'],
     prompts: Array(5).fill('You hear 4 clicks, then the rhythm. Which one is it?'),
     hints: ['Tap the clicks with your foot. Which beats have two sounds?', 'Find the beat with the most sounds first.', 'Find a beat with three sounds. Is the long one first or last?', 'Listen for a sound that comes between the clicks and holds on.', 'Triplets are three even sounds in one beat. A dotted eighth and sixteenth sounds uneven, like skipping.'],
     briefs: level => ({
       text: ['Four clicks set the beat. Then the rhythm plays while the clicks keep going.', 'Four sixteenth notes fit in one beat. A dotted half note lasts three beats.', 'One beat can mix an eighth note with two sixteenth notes.', 'A dotted quarter note lasts one and a half beats. Syncopation puts long sounds between the beats.', 'A triplet is three even notes in one beat. A dotted eighth and a sixteenth make a long and short pair.'][level - 1],
       examples: [...new Set(RHYTHMS[level - 1].focus || RHYTHMS[0].cells)].map(c => { const filler = 4 - sum(CELLS[c]), cells = [c, ...Array(filler).fill('q')]; return [CELL_NAMES[c], rhythmSound(cells), '', rhythmPicture(cells)]; }),
-      tip: 'Tap your foot with the clicks and clap the rhythm back before you choose.',
+      tip: 'Tap your foot with the clicks and clap the rhythm back before you write.',
     }),
     rounds: rhythmRounds,
     skillName: named(Object.fromEntries(Object.entries(CELL_NAMES).map(([k, n]) => [k, `By ear: ${n.toLowerCase()}`])), 'rhythm-'),
@@ -274,15 +367,16 @@ const EarGames = (() => {
 
   const melody = make({
     first: { title: 'Which way does it go?', prompt: 'Which music matches the tune?', hint: 'Does it go up first or down first?', rounds: () => melodyRounds(6),
-      brief: { text: 'Notes that climb the staff sound higher. Listen to three notes and choose between two pictures.', tip: 'Trace the notes in the air with your finger.', examples: [['Going up', [0, 1, 2]], ['Going down', [4, 3, 2]]].map(([t, p]) => [t, tuneSound(p), '', tunePicture(p)]) } },
-    id: 'melody', title: 'Melody Match', blurb: 'Hear a tune and find it on the staff.', rows: true,
+      brief: { text: 'Notes that climb the staff sound higher. Listen to three notes and follow their path.', tip: 'Trace the notes in the air with your finger.', examples: [['Going up', [0, 1, 2]], ['Going down', [4, 3, 2]]].map(([t, p]) => [t, tuneSound(p), '', tunePicture(p)]) } },
+    tasks: melodyTasks, how: level => 'You will write each tune on the staff by dragging its notes.',
+    id: 'melody', title: 'Melody Match', blurb: 'Hear a tune and write it on the staff.', rows: true,
     levels: ['Three notes, all steps', 'Four notes, steps and skips', 'Five notes', 'Six notes with leaps', 'Six notes in a minor key'],
     prompts: Array(5).fill('Which music matches the tune?'),
     hints: ['Does it go up first or down first?', 'Trace the tune with your finger. Look for the biggest jump.', 'Trace the tune with your finger. Is the last note higher or lower than the first?', 'All the answers look alike. Find where they differ, then listen to that spot.', 'Find where the answers differ, then listen to that spot. The sharp makes G sound a half step higher.'],
     briefs: level => {
       const { minor } = MELODIES[level - 1], shapes = [[[0, 1, 2], [4, 3, 2], [2, 3, 2]], [[0, 2, 4, 3], [4, 2, 1, 0]], [[0, 1, 2, 4, 3], [7, 5, 4, 2, 0]], [[0, 4, 3, 2, 5, 4], [7, 4, 5, 3, 1, 0]], [[0, 2, 4, 3, 1, 0], [4, 5, 6, 7, 4, 2]]][level - 1];
-      return { text: ['Notes that climb the staff sound higher. Listen to three notes and follow their path.', 'Now the tune can skip over a note.', 'Longer tunes are easier if you hear them as one shape.', 'These tunes leap, and the wrong answers are off by just one note.', 'These tunes are in A minor. The seventh note, G, has a sharp.'][level - 1],
-        examples: shapes.map((s, i) => [`Example ${i + 1}`, tuneSound(s, minor), '', tunePicture(s, minor)]), tip: 'Hum the whole tune once before you look at the answers.' };
+      return { text: ['Notes that climb the staff sound higher. Listen to three notes and follow their path.', 'Now the tune can skip over a note.', 'Longer tunes are easier if you hear them as one shape.', 'These tunes leap, so listen for the size of each jump.', 'These tunes are in A minor. The seventh note, G, has a sharp.'][level - 1],
+        examples: shapes.map((s, i) => [`Example ${i + 1}`, tuneSound(s, minor), '', tunePicture(s, minor)]), tip: 'Hum the whole tune once before you write.' };
     },
     rounds: melodyRounds,
     skillName: named({ 4: 'Tunes with three notes', 5: 'Tunes with four notes', 6: 'Tunes with five notes', 7: 'Tunes with leaps', 8: 'Tunes in minor' }, 'melody-'),
@@ -304,7 +398,8 @@ const EarGames = (() => {
     first: { title: 'Did the scale finish?', prompt: 'Did the scale finish?', hint: 'Sing one more note. If the music wants it, the scale is not finished.',
       brief: { text: 'A scale is a ladder of notes. It sounds finished when it lands on the home note at the top.', tip: 'Climb with your hand as you listen. Do you reach the top step?', examples: [['It came home', climb(60, 'home'), 'It lands on the top note.'], ['It is not finished', climb(60, 'away'), 'It stops one step too soon.']] },
       rounds: () => deal(['home', 'away']).map(kind => { const key = between(57, 64); return { skill: `scale-${kind}`, kind, phrase: climb(key, kind), answer: kind === 'home' ? 0 : 1, explain: kind === 'home' ? 'It landed on the home note.' : 'It stopped just before the home note.', options: ['home', 'away'].map(k => ({ text: HOME[k], phrase: climb(key, k) })) }; }) },
-    id: 'scales', title: 'Scale Station', blurb: 'Find the home note and name the scale.',
+    tasks: scaleTasks, how: level => level < 3 ? 'The music stops too soon, and you play the notes that bring it home.' : 'You will build each scale by moving its steps up or down.',
+    id: 'scales', title: 'Scale Station', blurb: 'Bring tunes home and build scales.',
     levels: ['Listen for home', 'Major or minor scale', 'Add the pentatonic scale', 'Two kinds of minor', 'Four modes'],
     prompts: ['Did the tune come home?', 'Which scale is it?', 'Which scale is it?', 'Which scale is it?', 'Which scale is it?'],
     hints: ['Hum the last note. Could you stop there, or do you want one more note?', 'Listen to the 3rd note. Bright means major.', 'If you hear gaps, it is pentatonic. If not, check the 3rd note.', 'For the two minors, listen near the top. Harmonic minor has a wide gap there.', 'First check the 3rd note for bright or dark. Then check the 6th and 7th.'],
@@ -331,7 +426,8 @@ const EarGames = (() => {
     first: { title: 'Same chord or new chord', prompt: 'You hear two chords. Are they the same?', hint: 'Hum the lowest note of the first chord. Does it still fit?',
       brief: { text: 'Chords support a tune. Sometimes the chord stays and sometimes it changes.', tip: 'Listen to the lowest note. Does it move?', examples: [['The same chord', chordRow(0, ['I', 'I']), 'Nothing changed.'], ['A new chord', chordRow(0, ['I', 'V']), 'The harmony moved.']] },
       rounds: () => deal(['same', 'new']).map(kind => { const k = between(-3, 4), other = pick(['IV', 'V']), row = x => chordRow(k, ['I', x === 'same' ? 'I' : other]); return { skill: 'trail-change', trail: ['I', kind === 'same' ? 'I' : other], phrase: row(kind), answer: kind === 'same' ? 0 : 1, explain: kind === 'same' ? 'Both chords were the same.' : 'The second chord was new.', options: ['same', 'new'].map(x => ({ text: x === 'same' ? 'The same chord' : 'A new chord', phrase: row(x) })) }; }) },
-    id: 'harmony', title: 'Chord Trail', blurb: 'Follow chords as they move away and come home.',
+    tasks: trailTasks, how: level => 'You will play each chord trail back on chord pads.',
+    id: 'harmony', title: 'Chord Trail', blurb: 'Play back chords as they leave and come home.',
     levels: ['Find the chord change', 'Home or away', 'Trails with I, IV and V', 'Trails with a minor chord', 'Four kinds of endings'],
     prompts: ['You hear four chords. When does the chord change?', 'Where does the last chord land?', 'Which chord trail do you hear?', 'Which chord trail do you hear?', 'Which ending (cadence) do you hear?'],
     hints: ['Hum along. When your note stops fitting, the chord has changed.', 'Do you feel you could stop, or do you want one more chord?', 'Follow the lowest note. Does it go up a little (IV) or a bit more (V)?', 'The vi chord is the only minor one. Find it first.', 'First decide if it sounds finished. Then listen to the lowest two notes at the end.'],

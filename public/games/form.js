@@ -1,4 +1,4 @@
-// Shape Shifters: hear how a piece is built from sections.
+// Shape Shifters: rebuild songs from their sections.
 const FormGame = (() => {
   const LEVELS = [{ title: 'Same or different' }, { title: 'AB and ABA' }, { title: 'Verses and rondos' },
     { title: 'Longer forms' }, { title: 'Maps of popular songs' }, { title: 'Theme and variations' }, { title: 'Textures' }, { title: 'How ideas grow' }]; // level 4 is grade 4, and so on
@@ -77,7 +77,7 @@ const FormGame = (() => {
     const text = { 4: 'Longer pieces mix sections that return with sections that are new. Listen for A coming home.', 5: 'Popular songs use a map. The verse tells the story. The chorus is the part everyone remembers. The bridge is a surprise before the end.', 6: 'A composer can play a tune, then play it again with a change. Each new version is a variation.', 7: 'Texture means how many layers of sound there are and how they fit together.', 8: 'A motif is a short musical idea. Composers grow whole pieces by changing a motif.' }[level];
     const cards = SETS[level] ? Object.entries(SETS[level][0]).map(([k, [name, note]]) => [name, note, level === 6 ? varied(TUNES[0], k) : level === 7 ? TEXTURES[k][2](theme(TUNES[0])) : grown(MOTIFS[1], k)])
       : level === 4 ? ['ABACA', 'ABCA', 'AABB'].map(f => [f === 'ABACA' ? 'Rondo' : [...f].join(' '), '', phrase(f, TUNES[0]), blocks(f)]) : SONG_FORMS.map(f => [songMap(f), f === 'AABA' ? 'Two verses, a new part, then the verse again.' : '', phrase(f, TUNES[0]), blocks(f)]);
-    return h('div', { class: 'stack' }, h('p', {}, text), h('div', { class: 'cards' }, cards.map(([name, note, notes, html]) => h('div', { class: 'figure stack tight' }, h('h3', {}, name), html && h('div', { class: 'blocks', html }), note && h('p', { class: 'small' }, note), h('div', {}, hear(notes, 'Hear it'))))), h('p', {}, 'Next you will answer 10 questions. Play each one as often as you like.'));
+    return h('div', { class: 'stack' }, h('p', {}, text), h('div', { class: 'cards' }, cards.map(([name, note, notes, html]) => h('div', { class: 'figure stack tight' }, h('h3', {}, name), html && h('div', { class: 'blocks', html }), note && h('p', { class: 'small' }, note), h('div', {}, hear(notes, 'Hear it'))))), h('p', {}, { 6: 'You will hear a theme and a variation. Set the switches until yours sounds the same.', 7: 'You will turn layers on and off until your mix sounds the same.', 8: 'You will see a short idea and draw the answer to it.' }[level] || 'You will hear a song and rebuild it from its sections.'));
   }
 
   const questions = level => level > 3 ? harder(level) : makeRounds(level).map(({ form, tune }) => {
@@ -92,9 +92,60 @@ const FormGame = (() => {
     const text = { AA: 'The same section twice.', AB: 'Two different sections.', ABA: 'A comes back at the end, like bread around a sandwich.', ABAB: 'A song with a verse and refrain takes turns. The refrain keeps the same words and tune each time.', ABACA: 'In a rondo, A keeps coming back between new sections.' };
     return h('div', { class: 'stack' }, h('p', {}, 'Music is built from sections, like a rocket is built from stages. We name them with letters. The first section is A. A new one is B, and the next new one is C.'),
       h('div', { class: 'cards' }, show.map(f => h('div', { class: 'figure stack tight' }, h('h3', {}, FORMS[f]), h('div', { class: 'blocks', html: blocks(f) }), h('p', { class: 'small' }, text[f]), hear(phrase(f, TUNES[0]), 'Hear it')))),
-      h('p', {}, 'There is a short breath between sections. When a section starts, ask yourself: have I heard this before?'));
+      h('p', {}, 'There is a short breath between sections. When a section starts, ask yourself: have I heard this before? You will rebuild each song by putting its blocks in order.'));
   }
-  const start = (level, mission) => runQuiz(questions(level), mission);
-  return { id: 'form', title: 'Shape Shifters', blurb: 'Hear how music repeats, changes and comes back.', levels: LEVELS, brief, questions, start, makeRounds, TUNES,
+
+  // ---- Played missions: rebuild songs from blocks, change themes, mix layers and answer ideas ----
+  const REBUILD = { 1: ['AB', 'AA', 'ABA', 'AAB', 'ABB', 'ABA'], 2: ['ABA', 'AAB', 'ABB', 'AABB', 'ABA', 'AABA'], 3: ['ABA', 'ABAB', 'AABA', 'ABACA', 'ABAB', 'ABACA'], 4: LONG_FORMS, 5: SONG_FORMS };
+  const FORM_NOTES = { ABACA: 'This is a rondo. A keeps coming back.', ABAB: 'It takes turns, like a verse and refrain.', ABA: 'A comes home at the end.', ABABCB: 'The bridge comes once, before the last chorus.' };
+  function buildTask(form, tune, songs, skill) {
+    const letters = form.includes('C') ? ['A', 'B', 'C'] : ['A', 'B'], sound = phrase(form, tune);
+    return { skill: skill || `form-${form}`, prompt: 'Rebuild the song you hear', hear: sound, slowText: 'Slower', slow: sound.map(([n, t, l]) => [n, t * 1.5, l * 1.5]), hint: 'Hear each block by itself. Then listen for the short breath between sections and match them one by one.',
+      explain: `It went: ${songs ? songMap(form).toLowerCase() : [...form].join(' ')}. ${FORM_NOTES[form] || ''}`.trim(), board: { type: 'tiles', repeat: true, breath: 0.3, answer: [...form], tiles: shuffle(letters).map(l => ({ id: l, name: `Section ${l}`, label: songs ? PARTS[l] : '', html: blocks(l), phrase: phrase(l, tune) })) } };
+  }
+  // A variation with any mix of changes. Each knob is 0 (as in the theme) or 1.
+  function variation(t, s) {
+    let notes = t;
+    if (s.minor) notes = notes.map(([n, b]) => [[4, 9, 11].includes(n % 12) ? n - 1 : n, b]);
+    if (s.lower) notes = notes.map(([n, b]) => [n - 12, b]);
+    if (s.decorated) notes = notes.flatMap(([n, b]) => b >= 1 ? [[n, b / 4], [n + 2, b / 4], [n, b / 2]] : [[n, b / 2], [n + 12, b / 2]]);
+    return run2(notes, s.faster ? BEAT * 0.55 : BEAT);
+  }
+  const KNOBS = [['faster', 'Speed', ['Same', 'Faster']], ['minor', 'Key', ['Major', 'Minor']], ['lower', 'Height', ['Same', 'An octave lower']], ['decorated', 'Notes', ['Plain', 'Decorated']]];
+  function varyTask(kinds) {
+    const t = theme(pick(TUNES)), answer = Object.fromEntries(KNOBS.map(([k]) => [k, kinds.includes(k) ? 1 : 0])), after = lasts(t) * BEAT + 0.7;
+    return { skill: `variation-${kinds[0]}`, prompt: kinds.length > 1 ? 'Make the same variation. Two things changed.' : 'Make the same variation', hear: [...run2(t), ...variation(t, answer).map(([n, at, l, v]) => [n, at + after, l, v])], hearText: 'Hear theme and variation', slow: variation(t, answer), slowText: 'Just the variation', hint: 'Check one thing at a time: speed, bright or dark, high or low, plain or busy.',
+      explain: kinds.map(k => `${CHANGES[k][0]}. ${CHANGES[k][1]}`).join(' '), tip: 'Each time you turn a switch, you hear your variation.', board: { type: 'mix', controls: KNOBS.map(([id, label, options]) => ({ id, label, options })), start: { faster: 0, minor: 0, lower: 0, decorated: 0 }, answer, sound: s => variation(t, s) } };
+  }
+  const LAYERS = [['chords', 'Chords'], ['round', 'Second voice that starts later'], ['ostinato', 'Repeating pattern']];
+  function layers(t, s) { const melody = run2(t); return [...melody, ...LAYERS.filter(([k]) => s[k]).flatMap(([k]) => TEXTURES[k][2](t).slice(melody.length))]; }
+  function textureTask(kinds) {
+    const t = theme(pick(TUNES)), answer = Object.fromEntries(LAYERS.map(([k]) => [k, kinds.includes(k) ? 1 : 0])), start = Object.fromEntries(LAYERS.map(([k]) => [k, kinds[0] === 'alone' ? 1 : 0]));
+    return { skill: `texture-${kinds[0]}`, prompt: 'Mix the layers until yours matches', hear: layers(t, answer), hint: 'Turn on one layer at a time and compare it with the music.', explain: kinds.map(k => `${TEXTURES[k][0]}. ${TEXTURES[k][1]}`).join(' '), tip: 'The melody always plays. Turn the other layers on or off.',
+      board: { type: 'mix', controls: LAYERS.map(([id, label]) => ({ id, label, options: ['Off', 'On'] })), start, answer, sound: s => layers(t, s) } };
+  }
+  const ASK = { repeat: 'Answer with a repetition', sequence: 'Answer with a sequence', upside: 'Answer with an inversion', backward: 'Answer with a retrograde', longer: 'Answer with an augmentation' };
+  function growTask(kind) {
+    const motif = pick(MOTIFS), long = kind === 'longer', step = by => motif.map(p => p + by), rows = Array.from({ length: 10 }, (_, i) => i ? i === 9 ? 'High' : '' : 'Low');
+    const mine = s => s.idea.map((p, i) => [SCALE[long ? p : s.reply[i]], long ? [0.5, 1, 2][s.time[i]] : 1]);
+    const good = s => { // 0 to 1
+      if (long) return s.time.filter(v => v === 2).length / 4;
+      if (kind === 'sequence') { const by = s.reply.map((p, i) => p - motif[i]); return by[0] && by.every(b => b === by[0]) ? 1 : 0.4; }
+      const want = GROWTH[kind][2](motif); return s.reply.filter((p, i) => p === want[i]).length / 4;
+    };
+    const lane = long ? { id: 'time', name: 'Your answer: how long', rows: ['Half as long', 'The same', 'Twice as long'], start: [1, 1, 1, 1] } : { id: 'reply', name: 'Your answer', rows, plain: true, dots: true, start: [0, 0, 0, 0] };
+    return { skill: `growth-${kind}`, prompt: ASK[kind], hint: { sequence: 'Move every note up by the same number of steps, or down.', upside: 'Start on the same note. When the idea goes up, go down by the same amount.', backward: 'Write the last note first.', repeat: 'Copy the idea just as it is.', longer: 'Make every note twice as long.' }[kind], explain: `${GROWTH[kind][0]}: ${GROWTH[kind][1][0].toLowerCase()}${GROWTH[kind][1].slice(1)}`, tip: 'The idea is on top. Draw your answer below it.',
+      board: { type: 'paint', lanes: [{ id: 'idea', name: 'The idea', rows, plain: true, dots: true, start: motif, locked: [1, 1, 1, 1] }, lane], rule: good, answer: { idea: motif, ...(long ? { time: [2, 2, 2, 2] } : { reply: kind === 'sequence' ? step(1) : GROWTH[kind][2](motif) }) },
+        sound: s => [...run2(motif.map(p => [SCALE[p], 1])), ...run2(mine(s), BEAT, 4 * BEAT + 0.6)] } };
+  }
+  function tasks(level) {
+    if (level === 6) return [...shuffle(Object.keys(CHANGES)).map(k => varyTask([k])), ...shuffle([['faster', 'minor'], ['lower', 'decorated'], ['minor', 'lower'], ['decorated', 'faster']]).slice(0, 3).map(varyTask)];
+    if (level === 7) return [...shuffle(Object.keys(TEXTURES)).map(k => textureTask([k])), ...shuffle([['chords', 'ostinato'], ['ostinato', 'round'], ['round', 'chords']]).map(textureTask)];
+    if (level === 8) return [...shuffle(Object.keys(GROWTH)), ...shuffle(['sequence', 'upside', 'backward']).slice(0, 2)].map(growTask);
+    const forms = REBUILD[level], tunes = Workshop.cycle(TUNES, 6);
+    return Workshop.cycle(forms, 6).sort((a, b) => a.length - b.length).map((f, i) => buildTask(f, tunes[i], level === 5, level === 1 ? 'same-different' : null));
+  }
+  const start = (level, mission) => Workshop.run(tasks(level), mission);
+  return { id: 'form', title: 'Shape Shifters', blurb: 'Rebuild songs block by block, then change and mix them.', levels: LEVELS, brief, questions, tasks, start, makeRounds, TUNES,
     skillName: key => key === 'same-different' ? 'Same or different sections' : key.startsWith('form-') && FORMS[key.slice(5)] ? `Hearing the form ${[...key.slice(5)].join(' ')}` : (([group, kind]) => { const set = Object.values(SETS).find(x => x[2] === group); return set && set[0][kind] ? `${{ variation: 'Variations', texture: 'Textures', growth: 'Growing ideas' }[group]}: ${set[0][kind][0].toLowerCase()}` : null; })(key.split('-')) };
 })();
