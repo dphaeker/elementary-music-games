@@ -168,6 +168,10 @@ td .row{flex-wrap:nowrap;gap:8px}
 .sign button{min-height:44px;padding:6px 12px;font-size:15px;margin-top:6px;border-width:2px}
 
 .range{display:block;width:100%;max-width:max(480px,calc((100vh - 270px)*1.78));margin:0 auto;aspect-ratio:16/9;border:3px solid var(--ink);border-radius:10px;cursor:none;touch-action:none;background:#3f9bd0}
+.walkpads{display:none;justify-content:center;gap:10px}
+.walkpads button{width:68px;min-height:60px;font-size:22px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.touch{display:none}
+@media(pointer:coarse){.walkpads{display:flex}.touch{display:block}.desk{display:none}}
 .jam{cursor:default;max-width:max(480px,calc((100vh - 490px)*1.78))}
 .words{min-height:40px;max-width:none;text-align:center;font-size:clamp(18px,3vw,24px);font-weight:700;color:var(--soft)}
 .composer{text-align:center;max-width:none;font-weight:700;color:var(--soft)}
@@ -233,6 +237,6 @@ td .row{flex-wrap:nowrap;gap:8px}
 
 @media(max-width:860px){.welcome,.lower,.top,.detail{grid-template-columns:minmax(0,1fr)}.missions{grid-template-columns:minmax(0,1fr)}.mission .pic{height:120px}}
 @media(max-width:700px){.units{grid-template-columns:minmax(0,1fr)}.report thead{display:none}.report tr{display:grid;grid-template-columns:1fr 1fr;padding:10px 0;border-bottom:2px solid var(--line)}.report td{border:0;padding:4px}.report td:first-child{grid-column:1/-1}.report td[data-l]::before{content:attr(data-l) ": ";font-size:14px;color:var(--soft)}}
-@media(max-width:520px){.range{aspect-ratio:3/4;touch-action:manipulation}.jam{aspect-ratio:1}.field{aspect-ratio:3/4}.coming{grid-template-columns:minmax(0,1fr);gap:4px}.towerpad{height:52px}.choices.music{grid-template-columns:minmax(0,1fr)}.result{grid-template-columns:minmax(0,1fr)}.flight{max-width:150px;margin:auto}.choices button{font-size:16px;padding:8px}.letters{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.range{aspect-ratio:4/5}.jam{aspect-ratio:1}.field{aspect-ratio:3/4}.coming{grid-template-columns:minmax(0,1fr);gap:4px}.towerpad{height:52px}.choices.music{grid-template-columns:minmax(0,1fr)}.result{grid-template-columns:minmax(0,1fr)}.flight{max-width:150px;margin:auto}.choices button{font-size:16px;padding:8px}.letters{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{#scene,#bar,button,.noprint{display:none!important}body{background:#fff}}

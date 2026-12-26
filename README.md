@@ -64,7 +64,7 @@ Students can replay and slow down every sound, take a hint for half the points, 
 | --- | --- |
 | **Melody Defense** | One endless tower defense level on a metronome, for every grade: melodies keep coming, faster and tougher, and students spend coins on towers that fire in time with their note length. Towers hit harder when they match the length of a note |
 | **Chord Jam** | Playing the 1, 2, 4, 5 and 6 chords live, in time with 22 songs and 15 classical melodies. Later songs hide some chords, so students choose by ear |
-| **Note Launcher** | A first-person game: look around the dunes and launch notes at the card that fits what you read or hear |
+| **Note Launcher** | A first-person hunting game: walk around inside a giant ring of staff while a melody writes itself on it, and launch notes at the right ones only (one note length, one letter, the forte notes, the home note of the key) |
 | **Countdown Rhythms** | Note and rest values, then playing patterns in time with the space bar |
 | **Beat Patrol** | Strong beats, time signatures and filling a measure |
 | **Radar Notes** | Naming notes on the treble and bass staffs |

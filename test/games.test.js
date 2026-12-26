@@ -162,20 +162,43 @@ test('jam scoring needs the right chord at the right time', () => {
   slots.forEach(s => { s.points = 1; }); assert.ok(Math.abs(JamGame.score(slots) - 1) < 1e-9);
   slots.forEach(s => { s.points = s.chord === '1' ? 1 : 0; }); assert.ok(Math.abs(JamGame.score(slots) - 0.5) < 1e-9); // only ever pressing 1
 });
-test('launcher waves have one right card and a named skill', () => {
-  const named = key => [RhythmGame, NotesGame, SignalsGame, ...EarGames.list].some(g => g.skillName(key));
+test('launcher hunts have right and wrong notes, correct names and a named skill', () => {
+  const named = key => [RhythmGame, NotesGame, SignalsGame].some(g => g.skillName(key)), HALF = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   LauncherGame.levels.forEach((_, i) => {
-    for (let n = 0; n < 25; n++) {
-      const waves = LauncherGame.rounds(i + 1);
-      assert.equal(waves.length, 12);
-      for (const w of waves) {
-        assert.ok([3, 4].includes(w.cards.length), w.prompt); // the easiest listening waves have three
-        assert.equal(new Set(w.cards).size, w.cards.length, w.prompt);
-        assert.ok(w.cards[w.answer] && w.explain && named(w.skill), `${w.prompt} ${w.skill}`);
-        assert.ok(w.cards.every(c => /viewBox="0 0 [\d.]+ [\d.]+"/.test(c)));
+    const prompts = new Set();
+    for (let n = 0; n < 40; n++) {
+      const hunts = LauncherGame.rounds(i + 1);
+      assert.equal(hunts.length, 6, `level ${i + 1}`);
+      for (const { title, prompt, explain, notes, beats, clef, key, meter } of hunts) {
+        prompts.add(prompt);
+        const right = notes.filter(n => n.right);
+        assert.ok(right.length >= 3 && right.length <= notes.length * 0.62, `${title}: ${prompt}`);
+        assert.ok(explain && beats % meter === 0 && notes[0].at === 0 && Math.abs(notes.at(-1).at + notes.at(-1).beats - beats) < 1e-9, title);
+        for (const n of notes) {
+          assert.ok(named(n.skill) && n.call, `${prompt} ${n.skill}`);
+          assert.ok(n.spot >= -4 && n.spot <= 14, `${title} ${n.name}${n.octave} in ${clef}`);
+          assert.equal(n.midi, 12 * (n.octave + 1) + HALF[n.letter] + n.bend);
+          assert.equal(n.spot, n.octave * 7 + 'CDEFGAB'.indexOf(n.letter) - (clef === 'treble' ? 30 : 18));
+          const signed = 'FCGDAEB'.slice(0, Math.max(0, key)).includes(n.letter) ? 1 : 'BEADGCF'.slice(0, Math.max(0, -key)).includes(n.letter) ? -1 : 0;
+          assert.equal(n.bend, n.sign ? { sharp: 1, flat: -1, natural: 0 }[n.sign] : signed); // what is written is what sounds
+        }
+        const every = /^Hunt every ([A-G](?: sharp| flat)?)$/.exec(prompt);
+        if (every) for (const n of notes) assert.equal(n.right, n.name === every[1]);
       }
     }
+    assert.ok(prompts.size >= 3, [...prompts].join());
+    if (process.env.SHOW) console.log(i + 1, [...prompts].join(', '));
   });
+});
+test('launching at everything does not pay, and a clean hunt earns it all', () => {
+  assert.equal(LauncherGame.score(5, 0, 5), 1);
+  assert.equal(LauncherGame.score(5, 2, 5), 0.8);
+  assert.equal(LauncherGame.score(3, 9, 3), 0);
+  for (let level = 1; level <= 8; level++) {
+    let sum = 0, count = 0;
+    for (let i = 0; i < 40; i++) for (const { notes } of LauncherGame.rounds(level)) { const right = notes.filter(n => n.right).length; sum += LauncherGame.score(right, notes.length - right, right); count++; }
+    assert.ok(sum / count < 0.65, `level ${level}: ${sum / count}`);
+  }
 });
 test('harder songs can meet every goal, and an empty song meets none', () => {
   const songs = { 4: '1231123154301231', 5: '1231123154531231', 6: '1543234512345421', 7: '1236543512367531', 8: '1235465457253211' };
