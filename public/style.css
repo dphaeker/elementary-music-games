@@ -189,14 +189,17 @@ td .row{flex-wrap:nowrap;gap:8px}
 .tool,.tool:hover:not(:disabled){min-width:44px;min-height:44px;padding:4px 10px;font-size:16px;color:#fff;border-width:3px}
 .length{background:#1d74b8!important}
 .name{background:#d5331f!important}
+.tool small{margin-left:7px;padding:1px 7px;border-radius:9px;background:var(--sun);color:var(--ink);font-size:14px;font-weight:700}
+.tool.poor{opacity:.55}
 .tool[aria-pressed=true]{outline:5px solid var(--sun);outline-offset:1px}
 .battle{position:relative;width:100%;max-width:max(560px,calc((100vh - 540px)*1.66));margin:0 auto}
 .field{display:block;width:100%;aspect-ratio:5/3;border:3px solid var(--ink);border-radius:10px;background:#eef0fb}
 .towerpad{position:absolute;transform:translate(-50%,-50%);width:clamp(48px,11%,76px);height:clamp(48px,11%,60px);min-height:0;padding:0;border-width:3px;border-radius:12px;font-size:clamp(11px,1.7vw,14px);line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fffdf7;touch-action:manipulation}
 .towerpad:hover:not(:disabled){transform:translate(-50%,-50%);filter:brightness(1.08)}
-.towerpad.length,.towerpad.name{color:#fff;border-bottom-width:7px}
-.towerpad.name span{font:400 20px/1 "Bowlby One",Impact,sans-serif}
-.towerpad i{font-style:normal;font-size:16px;line-height:.6;letter-spacing:1px}
+.towerpad.built,.towerpad.built:hover:not(:disabled){color:#fff;background:#1d74b8;border-bottom-width:7px}
+.towerpad b{font:400 20px/1 "Bowlby One",Impact,sans-serif}
+.orders{min-height:52px;align-content:flex-start}
+.towerpad i{margin-left:4px;font:italic 700 13px/1 Georgia,serif;color:var(--sun)}
 .towerpad.picked{outline:5px solid var(--sun)}
 .hubtabs{margin-bottom:18px}
 .nextup{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}

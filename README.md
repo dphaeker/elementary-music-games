@@ -62,7 +62,7 @@ Students can replay and slow down every sound, take a hint for half the points, 
 
 | Game | What students practice |
 | --- | --- |
-| **Melody Defense** | A tower defense game: read a famous melody, then build the note length and letter name towers that stop each note |
+| **Melody Defense** | A tower defense game on a metronome: read a famous melody, then spend coins on towers that fire in time with their note length. Towers that match the note lengths and letter names hit harder |
 | **Chord Jam** | Playing the 1, 2, 4, 5 and 6 chords live, in time with 22 songs and 15 classical melodies. Later songs hide some chords, so students choose by ear |
 | **Note Launcher** | A first-person game: look around the dunes and launch notes at the card that fits what you read or hear |
 | **Countdown Rhythms** | Note and rest values, then playing patterns in time with the space bar |
